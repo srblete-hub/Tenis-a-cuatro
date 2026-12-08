@@ -100,6 +100,8 @@ input{font:inherit;color:inherit;background:var(--panel);border:2px solid var(--
 <!-- 5. Raqueta -->
 <section class="pant" id="pJuego">
   <div id="barra"><span id="quien"></span><span id="marc"></span></div>
+  <button id="btSensor" style="display:none;position:fixed;left:12px;right:12px;bottom:14px;background:#fff;color:#10233b;font-weight:700;z-index:3">Este móvil no envía movimiento. Toca aquí para activarlo</button>
+  <div id="sens" style="position:fixed;left:0;right:0;top:44px;text-align:center;font-size:12px;color:#ffffffcc;pointer-events:none"></div>
   <button id="golpe"><span class="gr" id="gTxt">¡Golpea!</span><span class="ch" id="gSub">De lado: golpe normal. De abajo arriba: globo. De arriba abajo: cortado. También puedes tocar la pantalla.</span></button>
 </section>
 
@@ -217,7 +219,7 @@ $('btEmpezar').onclick=()=>red.send({t:'empezar'});
 // Tipo de golpe: se suma la aceleración de los últimos ~180 ms y se mira cuánta va hacia arriba o hacia
 // abajo respecto a la gravedad. De abajo arriba = globo; de arriba abajo = cortado; de lado = normal.
 let ultimo=0, midiendo=false, pico=0, oyendo=false;
-const buf=[], grav={x:0,y:0,z:0}; let tPrev=0;
+const buf=[], grav={x:0,y:0,z:0}; let tPrev=0, nEv=0, mGiro=0, mAc=0;
 function tipoGolpe(){
   const gm=Math.hypot(grav.x,grav.y,grav.z); if(gm<5||buf.length<3) return 'n';
   const ux=grav.x/gm, uy=grav.y/gm, uz=grav.z/gm, desde=performance.now()-180;
@@ -239,7 +241,8 @@ function escuchar(){
         grav.x+=((ig.x-a.x)-grav.x)*0.15; grav.y+=((ig.y-a.y)-grav.y)*0.15; grav.z+=((ig.z-a.z)-grav.z)*0.15;
         buf.push({t:ahora,dt,x:a.x,y:a.y,z:a.z}); if(buf.length>40) buf.shift(); } }
     else if(ig){ ac=Math.abs(Math.hypot(ig.x||0,ig.y||0,ig.z||0)-9.81); }
-    const f=Math.max((giro-260)/640,(ac-13)/27);   // 0 = umbral, 1 = golpe fuerte
+    nEv++; if(giro>mGiro)mGiro=giro; if(ac>mAc)mAc=ac;
+    const f=Math.max((giro-200)/600,(ac-(a?10:7))/24);   // 0 = umbral, 1 = golpe fuerte
     if(midiendo){ if(f>pico)pico=f; return; }
     if(f>0&&ahora-ultimo>450){
       midiendo=true; pico=f; ultimo=ahora;
@@ -249,6 +252,21 @@ function escuchar(){
 }
 function enviar(p,k){ if(!conectado) return; red.send({t:'g',p:+p.toFixed(2),k:k||'n'}); flash(); }
 $('golpe').addEventListener('pointerdown',e=>{e.preventDefault();const n=performance.now();if(n-ultimo>300){ultimo=n;enviar(0.6);}});
+
+// Aviso si el móvil no manda datos de movimiento, y lectura en vivo para ajustar
+async function pedirSensor(){
+  try{ if(window.DeviceMotionEvent&&typeof DeviceMotionEvent.requestPermission==='function'){
+    const r=await DeviceMotionEvent.requestPermission();
+    if(r!=='granted'){ $('btSensor').textContent='El permiso de movimiento está denegado. Cierra del todo el navegador, vuelve a escanear el QR y pulsa «Permitir».'; return; } } }catch(e){}
+  escuchar();
+}
+$('btSensor').onclick=pedirSensor;
+setInterval(()=>{
+  if(!$('pJuego').classList.contains('on')) return;
+  $('btSensor').style.display=nEv===0?'block':'none';
+  $('sens').textContent=nEv?('sensor activo · giro máx '+Math.round(mGiro)+' · fuerza máx '+mAc.toFixed(0)):'';
+  mGiro*=0.6; mAc*=0.6;
+},1000);
 
 // ----- Arranque -----
 $('btCodigo').onclick=()=>{const c=$('inCodigo').value.toUpperCase().replace(/[^A-Z]/g,'');if(c.length===4){codigo=c;av?irEntrar():montarEditor();}};
