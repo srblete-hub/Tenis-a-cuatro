@@ -234,26 +234,50 @@ function tipoGolpe(){
   if(tot<0.5) return 'n';
   const r=arriba/tot; return r>0.55?'g':r<-0.55?'c':'n';
 }
+// Tres fuentes de movimiento, por si el móvil o el navegador no entregan alguna:
+//  dm = devicemotion (la normal) · do = deviceorientation (giro calculado) · gs = sensores directos (Gyroscope)
+let nDm=0, nDo=0, nGs=0;
+function muestra(giro,ac,umbralAc){
+  nEv++; if(giro>mGiro)mGiro=giro; if(ac>mAc)mAc=ac;
+  const f=Math.max((giro-200)/600,(ac-umbralAc)/24);   // 0 = umbral, 1 = golpe fuerte
+  const ahora=performance.now();
+  if(midiendo){ if(f>pico)pico=f; return; }
+  if(f>0&&ahora-ultimo>450){
+    midiendo=true; pico=f; ultimo=ahora;
+    setTimeout(()=>{midiendo=false;enviar(Math.max(0.15,Math.min(1,pico)),tipoGolpe());},60);
+  }
+}
 function escuchar(){
   if(oyendo) return; oyendo=true;
   addEventListener('devicemotion',e=>{
-    const r=e.rotationRate||{}, a=e.acceleration&&e.acceleration.x!=null?e.acceleration:null, ig=e.accelerationIncludingGravity;
+    const r=e.rotationRate, a=e.acceleration&&e.acceleration.x!=null?e.acceleration:null, ig=e.accelerationIncludingGravity;
+    const hayGiro=r&&(r.alpha!=null||r.beta!=null||r.gamma!=null), hayIg=ig&&ig.x!=null;
+    if(!hayGiro&&!a&&!hayIg) return;              // evento vacío: el navegador no da datos
+    nDm++;
     const ahora=performance.now(), dt=Math.min(0.05,(ahora-(tPrev||ahora))/1000); tPrev=ahora;
-    const giro=Math.hypot(r.alpha||0,r.beta||0,r.gamma||0);
+    const giro=hayGiro?Math.hypot(r.alpha||0,r.beta||0,r.gamma||0):0;
     let ac=0;
     if(a){ ac=Math.hypot(a.x,a.y,a.z);
-      if(ig&&ig.x!=null){ // gravedad = total − lineal (el signo cambia entre iPhone y Android, pero cambia en los dos a la vez)
+      if(hayIg){ // gravedad = total − lineal (el signo cambia entre iPhone y Android, pero cambia en los dos a la vez)
         grav.x+=((ig.x-a.x)-grav.x)*0.15; grav.y+=((ig.y-a.y)-grav.y)*0.15; grav.z+=((ig.z-a.z)-grav.z)*0.15;
         buf.push({t:ahora,dt,x:a.x,y:a.y,z:a.z}); if(buf.length>40) buf.shift(); } }
-    else if(ig){ ac=Math.abs(Math.hypot(ig.x||0,ig.y||0,ig.z||0)-9.81); }
-    nEv++; if(giro>mGiro)mGiro=giro; if(ac>mAc)mAc=ac;
-    const f=Math.max((giro-200)/600,(ac-(a?10:7))/24);   // 0 = umbral, 1 = golpe fuerte
-    if(midiendo){ if(f>pico)pico=f; return; }
-    if(f>0&&ahora-ultimo>450){
-      midiendo=true; pico=f; ultimo=ahora;
-      setTimeout(()=>{midiendo=false;enviar(Math.max(0.15,Math.min(1,pico)),tipoGolpe());},60);
-    }
+    else if(hayIg){ ac=Math.abs(Math.hypot(ig.x||0,ig.y||0,ig.z||0)-9.81); }
+    muestra(giro,ac,a?10:7);
   });
+  // giro a partir de la orientación (solo se usa si devicemotion no da nada)
+  let oPrev=null;
+  addEventListener('deviceorientation',e=>{
+    if(e.alpha==null&&e.beta==null&&e.gamma==null) return;
+    nDo++; const t=performance.now();
+    if(oPrev&&nDm===0){ const dt=(t-oPrev.t)/1000; if(dt>0.004&&dt<0.2){
+      const d=(x,y)=>{let v=(x||0)-(y||0); while(v>180)v-=360; while(v<-180)v+=360; return v;};
+      muestra(Math.hypot(d(e.alpha,oPrev.a),d(e.beta,oPrev.b),d(e.gamma,oPrev.g))/dt,0,10); } }
+    oPrev={t,a:e.alpha,b:e.beta,g:e.gamma};
+  });
+  // sensores directos (Chrome en Android)
+  try{ if(window.Gyroscope){ const g=new Gyroscope({frequency:60});
+    g.addEventListener('reading',()=>{ nGs++; if(nDm===0&&nDo===0) muestra(Math.hypot(g.x||0,g.y||0,g.z||0)*57.3,0,10); });
+    g.addEventListener('error',()=>{}); g.start(); } }catch(e){}
 }
 function enviar(p,k,tap){ if(!conectado) return; const m={t:'g',p:+p.toFixed(2),k:k||'n'}; if(tap)m.tap=1; red.send(m); flash(); }
 $('golpe').addEventListener('pointerdown',e=>{e.preventDefault();const n=performance.now();if(n-ultimo>300){ultimo=n;enviar(0.6,'n',true);}});
@@ -262,6 +286,7 @@ $('golpe').addEventListener('pointerdown',e=>{e.preventDefault();const n=perform
 async function pedirSensor(){
   try{ if(window.DeviceMotionEvent&&typeof DeviceMotionEvent.requestPermission==='function'){
     const r=await DeviceMotionEvent.requestPermission();
+    try{ if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission(); }catch(e){}
     if(r!=='granted'){ $('btSensor').textContent='El permiso de movimiento está denegado. Cierra del todo el navegador, vuelve a escanear el QR y pulsa «Permitir».'; return; } } }catch(e){}
   escuchar();
 }
@@ -269,7 +294,8 @@ $('btSensor').onclick=pedirSensor;
 setInterval(()=>{
   if(!$('pJuego').classList.contains('on')) return;
   $('btSensor').style.display=nEv===0?'block':'none';
-  $('sens').textContent=nEv?('sensor activo · giro máx '+Math.round(mGiro)+' · fuerza máx '+mAc.toFixed(0)):'';
+  $('sens').textContent='v7 · '+(nEv?'sensor activo':'sin datos del sensor')+' · dm '+nDm+' do '+nDo+' gs '+nGs+' · giro '+Math.round(mGiro)+' · fuerza '+mAc.toFixed(0);
+  if(nEv===0&&navigator.brave) $('btSensor').textContent='Brave bloquea el sensor de movimiento. Abre este enlace en Chrome, o en Brave: Ajustes > Configuración de sitios > Sensores de movimiento > Permitir.';
   mGiro*=0.6; mAc*=0.6;
 },1000);
 
