@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Mando · Tenis a Cuatro</title>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{ /* mando: una sola pantalla oscura, botones enormes para usar sin mirar */
+  --fondo:#10233b; --panel:#1a3557; --linea:#2c4d78; --texto:#f3f7fc; --suave:#9fb6d3;
+  --sol:#f5a623; --mar:#19b3a6; --ok:#7bd66a; color-scheme:dark;
+  --tit:'Lilita One','Arial Rounded MT Bold',system-ui,sans-serif; --txt:'Rubik',system-ui,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--fondo);color:var(--texto);font-family:var(--txt);overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pant{display:none;min-height:100%;padding:16px;flex-direction:column;gap:14px;max-width:520px;margin:0 auto}
+.pant.on{display:flex}
+h1{font-family:var(--tit);font-weight:400;font-size:28px;margin:0;letter-spacing:.5px}
+p{margin:0;color:var(--suave);line-height:1.4}
+button{font:inherit;color:inherit;border:0;border-radius:14px;background:var(--panel);padding:14px 16px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.pri{background:var(--ok);color:#0d2a12;font-family:var(--tit);font-size:22px;padding:16px}
+.sec{border:2px solid var(--linea)}
+input{font:inherit;color:inherit;background:var(--panel);border:2px solid var(--linea);border-radius:12px;padding:12px 14px;width:100%;user-select:text;-webkit-user-select:text}
+.retrato{align-self:center;background:radial-gradient(circle at 50% 35%,#2b5488,#17304f);border-radius:24px}
+.fila{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px;background:var(--panel);border-radius:14px;padding:6px}
+.fila button{padding:8px 0;background:var(--linea);font-size:20px;border-radius:10px}
+.fila .v{text-align:center}.fila .v small{display:block;color:var(--suave);font-size:12px}
+.muestras{display:flex;flex-wrap:wrap;gap:8px;background:var(--panel);border-radius:14px;padding:10px}
+.muestras b{font-weight:500;font-size:12px;color:var(--suave);width:100%}
+.muestras button{width:34px;height:34px;padding:0;border-radius:50%;border:3px solid transparent}
+.muestras button.on{border-color:#fff}
+.equipos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.eq{border-radius:16px;padding:12px;min-height:150px;display:flex;flex-direction:column;gap:6px;border:3px solid transparent;text-align:left}
+.eq h2{font-family:var(--tit);font-weight:400;margin:0;font-size:20px}
+.eq.sol{background:#5a3d0c}.eq.mar{background:#0b4a45}
+.eq.mio{border-color:#fff}
+.eq li{list-style:none}.eq ul{margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.eq small{color:#ffffffaa}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.seg button.on{background:#fff;color:#10233b;font-weight:700}
+#estado{font-size:13px;color:var(--suave);text-align:center;min-height:18px}
+#juego{padding:0;max-width:none}
+#golpe{flex:1;border-radius:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:var(--mio,#19b3a6);color:#fff;transition:filter .12s}
+#golpe.flash{filter:brightness(1.6)}
+#golpe .gr{font-family:var(--tit);font-size:52px;line-height:1}
+#golpe .ch{font-size:16px;opacity:.9;max-width:260px;text-align:center}
+#barra{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;padding:10px 14px;font-size:14px;background:#0006}
+</style>
+</head>
+<body>
+
+<!-- 1. Sala: pedir código si no vino en el QR -->
+<section class="pant" id="pCodigo">
+  <h1>Tenis a Cuatro</h1>
+  <p>Escribe el código de 4 letras que sale en la tele, o escanea su QR.</p>
+  <input id="inCodigo" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="CÓDIGO" aria-label="Código de la sala">
+  <button class="pri" id="btCodigo">Continuar</button>
+</section>
+
+<!-- 2. Editor de personaje -->
+<section class="pant" id="pEditor">
+  <h1>Crea tu personaje</h1>
+  <canvas class="retrato" id="cvEd" width="360" height="400" style="width:180px;height:200px"></canvas>
+  <input id="inNombre" maxlength="12" placeholder="Tu nombre" aria-label="Nombre del personaje">
+  <div id="controles" style="display:flex;flex-direction:column;gap:8px"></div>
+  <button class="sec" id="btAzar">Probar uno al azar</button>
+  <button class="pri" id="btGuardar">Guardar personaje</button>
+</section>
+
+<!-- 3. Entrada -->
+<section class="pant" id="pEntrar">
+  <h1 id="hola">Hola</h1>
+  <canvas class="retrato" id="cvYo" width="360" height="400" style="width:180px;height:200px"></canvas>
+  <p>Tu personaje queda guardado en este móvil. Al entrar, el móvil pedirá permiso para leer el movimiento: acéptalo, es lo que convierte el móvil en raqueta.</p>
+  <button class="pri" id="btEntrar">Entrar a la pista</button>
+  <button class="sec" id="btEditar">Editar personaje</button>
+  <div id="estado"></div>
+</section>
+
+<!-- 4. Sala de equipos -->
+<section class="pant" id="pSala">
+  <h1>Elige equipo</h1>
+  <div class="equipos">
+    <button class="eq sol" id="eq0"><h2>Equipo Sol</h2><ul></ul></button>
+    <button class="eq mar" id="eq1"><h2>Equipo Mar</h2><ul></ul></button>
+  </div>
+  <button class="sec" id="btCambio">Cambiar red / fondo con mi pareja</button>
+  <div id="soloAnf" style="display:flex;flex-direction:column;gap:10px">
+    <p>Duración del partido</p>
+    <div class="seg" id="segJ"><button data-j="1">1 juego</button><button data-j="3">Mejor de 3</button><button data-j="5">Mejor de 5</button></div>
+    <button class="pri" id="btEmpezar">Empezar partido</button>
+  </div>
+  <p id="esperaAnf">El primer jugador que entró elige la duración y empieza el partido.</p>
+  <button class="sec" id="btEditar2">Editar personaje</button>
+</section>
+
+<!-- 5. Raqueta -->
+<section class="pant" id="pJuego">
+  <div id="barra"><span id="quien"></span><span id="marc"></span></div>
+  <button id="golpe"><span class="gr" id="gTxt">¡Golpea!</span><span class="ch" id="gSub">De lado: golpe normal. De abajo arriba: globo. De arriba abajo: cortado. También puedes tocar la pantalla.</span></button>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="comun.js"></script>
+<script>
+(function(){
+'use strict';
+const T=window.Tenis, $=id=>document.getElementById(id);
+const mem={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let pid=mem.get('tenis4.pid'); if(!pid){pid='j'+Math.random().toString(36).slice(2,10);mem.set('tenis4.pid',pid);}
+let av=mem.get('tenis4.personaje'); av=av?T.sanear(av):null;
+let codigo=(T.Q.get('sala')||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);
+let red=null, sala=null, conectado=false;
+
+function ver(id){document.querySelectorAll('.pant').forEach(p=>p.classList.toggle('on',p.id===id));window.scrollTo(0,0);}
+
+// ----- Editor -----
+const NOMBRES={piel:'Piel',pelo:'Peinado',peloColor:'Color de pelo',ojos:'Ojos',ojoColor:'Color de ojos',cejas:'Cejas',nariz:'Nariz',boca:'Boca',gafas:'Gafas',barba:'Barba',color:'Color favorito'};
+let borr=null;
+function pintarEd(){T.dibujarPersonaje($('cvEd'),borr);}
+function montarEditor(base){
+  borr=T.sanear(base||av||T.personajeAzar(''));
+  if(!base&&!av) borr.nombre='';
+  $('inNombre').value=borr.nombre==='Jugador'?'':borr.nombre;
+  const cont=$('controles'); cont.innerHTML='';
+  T.CAMPOS.forEach(k=>{
+    const ops=T.OPC[k];
+    if(ops[0][0]==='#'){
+      const d=document.createElement('div'); d.className='muestras'; d.innerHTML='<b>'+NOMBRES[k]+'</b>';
+      ops.forEach((col,i)=>{const b=document.createElement('button');b.style.background=col;b.setAttribute('aria-label',NOMBRES[k]+' '+(i+1));
+        b.className=borr[k]===i?'on':'';b.onclick=()=>{borr[k]=i;d.querySelectorAll('button').forEach((x,j)=>x.className=j===i?'on':'');pintarEd();};d.appendChild(b);});
+      cont.appendChild(d);
+    }else{
+      const d=document.createElement('div'); d.className='fila';
+      const v=document.createElement('div'); v.className='v';
+      const pon=()=>{v.innerHTML='<small>'+NOMBRES[k]+'</small>'+ops[borr[k]];};
+      const mk=(s,dir)=>{const b=document.createElement('button');b.textContent=s;b.setAttribute('aria-label',NOMBRES[k]+(dir>0?' siguiente':' anterior'));
+        b.onclick=()=>{borr[k]=(borr[k]+dir+ops.length)%ops.length;pon();pintarEd();};return b;};
+      d.append(mk('‹',-1),v,mk('›',1)); pon(); cont.appendChild(d);
+    }
+  });
+  pintarEd(); ver('pEditor');
+}
+$('btAzar').onclick=()=>{const n=$('inNombre').value;montarEditor(T.personajeAzar(n||'Jugador'));$('inNombre').value=n;};
+$('btGuardar').onclick=()=>{
+  borr.nombre=($('inNombre').value.trim()||'Jugador').slice(0,12);
+  av=T.sanear(borr); mem.set('tenis4.personaje',av);
+  if(conectado){red.send({t:'hola',pid,av});ver('pSala');} else irEntrar();
+};
+$('btEditar').onclick=$('btEditar2').onclick=()=>montarEditor();
+
+function irEntrar(){ $('hola').textContent='Hola, '+av.nombre; T.dibujarPersonaje($('cvYo'),av); ver('pEntrar'); }
+
+// ----- Conexión -----
+let cerrojo=null;
+async function despierto(){try{if(navigator.wakeLock)cerrojo=await navigator.wakeLock.request('screen');}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&conectado)despierto();});
+
+$('btEntrar').onclick=async()=>{
+  // iOS: el permiso de movimiento solo se puede pedir dentro de un toque.
+  let sensores=true;
+  try{
+    if(window.DeviceMotionEvent&&typeof DeviceMotionEvent.requestPermission==='function'){
+      sensores=(await DeviceMotionEvent.requestPermission())==='granted';
+    }
+  }catch(e){sensores=false;}
+  if(!sensores) $('gSub').textContent='Sin permiso de movimiento: toca la pantalla para golpear. Para activarlo, recarga la página y acepta el permiso.';
+  escuchar(); despierto();
+  $('estado').textContent='Conectando con la tele…';
+  if(red) return;
+  red=T.unirse(codigo,{
+    abierto(){conectado=true;red.send({t:'hola',pid,av});$('estado').textContent='';},
+    mensaje:recibir,
+    cerrado(m){conectado=false;$('estado').textContent=m==='sin'?'No se pudo cargar la conexión. Revisa internet y recarga.':'Buscando la sala '+codigo+'… ¿Está el juego abierto en la tele?';
+      $('quien').textContent='Reconectando…';}
+  });
+};
+
+function recibir(m){
+  if(m.t==='sala'){ sala=m; pintarSala(); if(m.fase==='sala'){ if(!$('pEditor').classList.contains('on')) ver('pSala'); } else ver('pJuego'); }
+  else if(m.t==='golpe'){ vibra(m.pot>0.7?60:35); $('gTxt').textContent=m.txt; flash(); }
+  else if(m.t==='aviso'){ $('gTxt').textContent=m.txt; if(m.sub!=null)$('gSub').textContent=m.sub; if(m.vib)vibra(m.vib); }
+  else if(m.t==='marc'){ $('marc').textContent=m.txt; }
+  else if(m.t==='lleno'){ $('estado').textContent='La sala ya tiene 4 jugadores.'; ver('pEntrar'); }
+}
+function vibra(ms){try{navigator.vibrate&&navigator.vibrate(ms);}catch(e){}}
+function flash(){const g=$('golpe');g.classList.add('flash');setTimeout(()=>g.classList.remove('flash'),130);}
+
+function pintarSala(){
+  const yo=sala.jug.find(j=>j.pid===pid); if(!yo) return;
+  [0,1].forEach(e=>{
+    const el=$('eq'+e), ul=el.querySelector('ul'); ul.innerHTML='';
+    const js=sala.jug.filter(j=>j.eq===e).sort((a,b)=>a.pu-b.pu);
+    js.forEach(j=>{const li=document.createElement('li');li.innerHTML=(j.pid===pid?'<b>Tú</b>':esc(j.nombre))+' <small>'+(js.length===2?(j.pu===0?'fondo':'red'):'lleva a los dos')+'</small>';ul.appendChild(li);});
+    if(!js.length){const li=document.createElement('li');li.innerHTML='<small>Vacío: jugará la máquina</small>';ul.appendChild(li);}
+    el.classList.toggle('mio',yo.eq===e);
+  });
+  const anf=sala.anf===pid;
+  $('soloAnf').style.display=anf?'flex':'none'; $('esperaAnf').style.display=anf?'none':'block';
+  $('segJ').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.j===sala.juegos));
+  $('btCambio').style.display=sala.jug.filter(j=>j.eq===yo.eq).length===2?'block':'none';
+  document.documentElement.style.setProperty('--mio',yo.eq===0?'#d98a0c':'#12998e');
+  $('quien').textContent=yo.nombre+' · Equipo '+(yo.eq===0?'Sol':'Mar');
+}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+$('eq0').onclick=()=>red.send({t:'equipo',eq:0});
+$('eq1').onclick=()=>red.send({t:'equipo',eq:1});
+$('btCambio').onclick=()=>red.send({t:'cambio'});
+$('segJ').onclick=e=>{const j=e.target.dataset.j;if(j)red.send({t:'juegos',n:+j});};
+$('btEmpezar').onclick=()=>red.send({t:'empezar'});
+
+// ----- Raqueta: detectar el golpe -----
+// Se dispara por giro (grados/s) o aceleración (m/s²); se espera 60 ms para medir el pico = potencia.
+// Tipo de golpe: se suma la aceleración de los últimos ~180 ms y se mira cuánta va hacia arriba o hacia
+// abajo respecto a la gravedad. De abajo arriba = globo; de arriba abajo = cortado; de lado = normal.
+let ultimo=0, midiendo=false, pico=0, oyendo=false;
+const buf=[], grav={x:0,y:0,z:0}; let tPrev=0;
+function tipoGolpe(){
+  const gm=Math.hypot(grav.x,grav.y,grav.z); if(gm<5||buf.length<3) return 'n';
+  const ux=grav.x/gm, uy=grav.y/gm, uz=grav.z/gm, desde=performance.now()-180;
+  let vx=0,vy=0,vz=0;
+  buf.forEach(m=>{ if(m.t>=desde){ vx+=m.x*m.dt; vy+=m.y*m.dt; vz+=m.z*m.dt; } });
+  const tot=Math.hypot(vx,vy,vz), arriba=vx*ux+vy*uy+vz*uz;
+  if(tot<0.5) return 'n';
+  const r=arriba/tot; return r>0.55?'g':r<-0.55?'c':'n';
+}
+function escuchar(){
+  if(oyendo) return; oyendo=true;
+  addEventListener('devicemotion',e=>{
+    const r=e.rotationRate||{}, a=e.acceleration&&e.acceleration.x!=null?e.acceleration:null, ig=e.accelerationIncludingGravity;
+    const ahora=performance.now(), dt=Math.min(0.05,(ahora-(tPrev||ahora))/1000); tPrev=ahora;
+    const giro=Math.hypot(r.alpha||0,r.beta||0,r.gamma||0);
+    let ac=0;
+    if(a){ ac=Math.hypot(a.x,a.y,a.z);
+      if(ig&&ig.x!=null){ // gravedad = total − lineal (el signo cambia entre iPhone y Android, pero cambia en los dos a la vez)
+        grav.x+=((ig.x-a.x)-grav.x)*0.15; grav.y+=((ig.y-a.y)-grav.y)*0.15; grav.z+=((ig.z-a.z)-grav.z)*0.15;
+        buf.push({t:ahora,dt,x:a.x,y:a.y,z:a.z}); if(buf.length>40) buf.shift(); } }
+    else if(ig){ ac=Math.abs(Math.hypot(ig.x||0,ig.y||0,ig.z||0)-9.81); }
+    const f=Math.max((giro-260)/640,(ac-13)/27);   // 0 = umbral, 1 = golpe fuerte
+    if(midiendo){ if(f>pico)pico=f; return; }
+    if(f>0&&ahora-ultimo>450){
+      midiendo=true; pico=f; ultimo=ahora;
+      setTimeout(()=>{midiendo=false;enviar(Math.max(0.15,Math.min(1,pico)),tipoGolpe());},60);
+    }
+  });
+}
+function enviar(p,k){ if(!conectado) return; red.send({t:'g',p:+p.toFixed(2),k:k||'n'}); flash(); }
+$('golpe').addEventListener('pointerdown',e=>{e.preventDefault();const n=performance.now();if(n-ultimo>300){ultimo=n;enviar(0.6);}});
+
+// ----- Arranque -----
+$('btCodigo').onclick=()=>{const c=$('inCodigo').value.toUpperCase().replace(/[^A-Z]/g,'');if(c.length===4){codigo=c;av?irEntrar():montarEditor();}};
+if(!codigo) ver('pCodigo'); else if(!av) montarEditor(); else irEntrar();
+})();
+</script>
+</body>
+</html>
