@@ -89,7 +89,9 @@ input{font:inherit;color:inherit;background:var(--panel);border:2px solid var(--
   </div>
   <button class="sec" id="btCambio">Cambiar red / fondo con mi pareja</button>
   <div id="soloAnf" style="display:flex;flex-direction:column;gap:10px">
-    <p>Duración del partido</p>
+    <p>Juego</p>
+    <div class="seg" id="segM" style="grid-template-columns:1fr 1fr"><button data-m="tenis">Tenis</button><button data-m="basket">Tiros libres</button></div>
+    <p id="pDur">Duración del partido</p>
     <div class="seg" id="segJ"><button data-j="1">1 juego</button><button data-j="3">Mejor de 3</button><button data-j="5">Mejor de 5</button></div>
     <button class="pri" id="btEmpezar">Empezar partido</button>
   </div>
@@ -106,7 +108,7 @@ input{font:inherit;color:inherit;background:var(--panel);border:2px solid var(--
 </section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/paho-mqtt/1.0.1/mqttws31.min.js"></script>
-<script src="comun.js?v=5"></script>
+<script src="comun.js?v=6"></script>
 <script>
 (function(){
 'use strict';
@@ -203,6 +205,8 @@ function pintarSala(){
   const anf=sala.anf===pid;
   $('soloAnf').style.display=anf?'flex':'none'; $('esperaAnf').style.display=anf?'none':'block';
   $('segJ').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.j===sala.juegos));
+  $('segM').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===(sala.modo||'tenis')));
+  $('segJ').style.display=$('pDur').style.display=(sala.modo==='basket')?'none':'';
   $('btCambio').style.display=sala.jug.filter(j=>j.eq===yo.eq).length===2?'block':'none';
   document.documentElement.style.setProperty('--mio',yo.eq===0?'#d98a0c':'#12998e');
   $('quien').textContent=yo.nombre+' · Equipo '+(yo.eq===0?'Sol':'Mar');
@@ -212,6 +216,7 @@ $('eq0').onclick=()=>red.send({t:'equipo',eq:0});
 $('eq1').onclick=()=>red.send({t:'equipo',eq:1});
 $('btCambio').onclick=()=>red.send({t:'cambio'});
 $('segJ').onclick=e=>{const j=e.target.dataset.j;if(j)red.send({t:'juegos',n:+j});};
+$('segM').onclick=e=>{const x=e.target.dataset.m;if(x)red.send({t:'modo',m:x});};
 $('btEmpezar').onclick=()=>red.send({t:'empezar'});
 
 // ----- Raqueta: detectar el golpe -----
@@ -250,8 +255,8 @@ function escuchar(){
     }
   });
 }
-function enviar(p,k){ if(!conectado) return; red.send({t:'g',p:+p.toFixed(2),k:k||'n'}); flash(); }
-$('golpe').addEventListener('pointerdown',e=>{e.preventDefault();const n=performance.now();if(n-ultimo>300){ultimo=n;enviar(0.6);}});
+function enviar(p,k,tap){ if(!conectado) return; const m={t:'g',p:+p.toFixed(2),k:k||'n'}; if(tap)m.tap=1; red.send(m); flash(); }
+$('golpe').addEventListener('pointerdown',e=>{e.preventDefault();const n=performance.now();if(n-ultimo>300){ultimo=n;enviar(0.6,'n',true);}});
 
 // Aviso si el móvil no manda datos de movimiento, y lectura en vivo para ajustar
 async function pedirSensor(){
