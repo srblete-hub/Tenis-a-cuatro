@@ -18,7 +18,7 @@ body{background:var(--noche);color:var(--texto);font-family:var(--txt)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 button{font:inherit;color:inherit;border:0;border-radius:12px;background:var(--linea);padding:10px 16px;cursor:pointer}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
-#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#c{position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;display:block;touch-action:none}
 </style>
 </head>
 <body>
@@ -32,9 +32,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #marcador .j{font-family:var(--tit);font-size:22px;text-align:center}
 #marcador .t{font-family:var(--tit);font-size:22px;text-align:center;background:#fff;color:#10233b;border-radius:6px}
 #marcador .s{font-size:11px;visibility:hidden}#marcador .f.saca .s{visibility:visible}
-#cartel{position:fixed;left:0;right:0;top:17%;text-align:center;pointer-events:none;font-family:var(--tit);font-size:clamp(40px,9vw,120px);line-height:1;text-shadow:0 5px 0 #0d1c30,0 0 28px #0d1c3088;opacity:0;transition:opacity .15s}
+#cartel{position:fixed;left:0;right:0;top:17%;text-align:center;pointer-events:none;font-family:var(--tit);font-size:80px;font-size:clamp(40px,9vw,120px);line-height:1;text-shadow:0 5px 0 #0d1c30,0 0 28px #0d1c3088;opacity:0;transition:opacity .15s}
 #cartel.on{opacity:1}
-#cartel small{display:block;font-family:var(--txt);font-weight:500;font-size:clamp(15px,2.2vw,28px);margin-top:12px;text-shadow:0 2px 0 #0d1c30}
+#cartel small{display:block;font-family:var(--txt);font-weight:500;font-size:24px;font-size:clamp(15px,2.2vw,28px);margin-top:12px;text-shadow:0 2px 0 #0d1c30}
 #sala2{position:fixed;right:14px;top:14px;background:#0d1c30cc;border-radius:10px;padding:6px 10px;font-size:13px;color:var(--suave);display:none}
 </style>
 <div id="marcador" aria-live="polite"></div>
@@ -42,13 +42,13 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <div id="sala2"></div>
 
 <style>
-#sala,#fin{position:fixed;inset:0;background:linear-gradient(#10233bf2,#10233bd9);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+#sala,#fin{position:fixed;top:0;left:0;right:0;bottom:0;background:linear-gradient(#10233bf2,#10233bd9);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
 #fin{display:none;flex-direction:column;gap:18px;text-align:center}
-#fin h1{font-family:var(--tit);font-weight:400;font-size:clamp(40px,8vw,96px);margin:0;text-wrap:balance}
+#fin h1{font-family:var(--tit);font-weight:400;font-size:72px;font-size:clamp(40px,8vw,96px);margin:0;text-wrap:balance}
 #fin p{margin:0;font-size:22px;color:var(--suave)}
 .marco{display:grid;grid-template-columns:minmax(240px,340px) minmax(280px,1fr);gap:28px;max-width:1150px;width:100%;margin:auto}
 @media (max-width:760px){.marco{grid-template-columns:1fr;gap:16px}}
-.marco h1{font-family:var(--tit);font-weight:400;font-size:clamp(34px,5vw,60px);margin:0 0 4px;line-height:1}
+.marco h1{font-family:var(--tit);font-weight:400;font-size:52px;font-size:clamp(34px,5vw,60px);margin:0 0 4px;line-height:1}
 .marco h1 span{color:var(--sol)}
 .entra{display:flex;flex-direction:column;gap:12px}
 .entra p{margin:0;color:var(--suave);line-height:1.45}
@@ -97,7 +97,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/paho-mqtt/1.0.1/mqttws31.min.js"></script>
 <script src="comun.js"></script>
 <script>
 (function(){
@@ -108,7 +108,7 @@ if(!window.THREE){ $('estado').textContent='No se pudo cargar el motor 3D. Revis
 // ============ Medidas reales de una pista (metros) ============
 const G=9.8, HL=11.885, HW=5.485, SVC=6.4, IND=4.115, RED=1.0;
 const COL=['#f5a623','#19b3a6'], NOM=['Sol','Mar'], ORDEN=[0,2,1,3];
-const LAT=0.07; // retardo medio móvil → pantalla que se descuenta al calcular el golpe
+const LAT=0.09; // retardo medio móvil → pantalla que se descuenta al calcular el golpe
 
 // ============ Escena ============
 const cv=$('c');
@@ -250,14 +250,14 @@ function abrirSala(){
     redOk=est==='ok';
     if(redOk){
       const u=new URL('mando.html',location.href);u.search='';u.hash='';u.searchParams.set('sala',codigo);
-      if(T.LOCAL)u.searchParams.set('local','1'); if(T.Q.get('peer'))u.searchParams.set('peer',T.Q.get('peer'));
+      if(T.LOCAL)u.searchParams.set('local','1'); if(T.Q.get('mq'))u.searchParams.set('mq',T.Q.get('mq'));
       $('cod').textContent=codigo; $('qr').innerHTML='';
       try{new QRCode($('qr'),{text:u.href,width:200,height:200,correctLevel:QRCode.CorrectLevel.M});}catch(e){$('qr').textContent=u.href;}
       $('estado').textContent='Sala abierta. Esperando mandos…'; $('sala2').textContent='Sala '+codigo;
     }else{
       $('qr').style.display='none'; $('cod').textContent='····';
-      $('pasos').innerHTML='Vista previa sin mandos: aquí los móviles no pueden conectarse. Pulsa «Jugar desde esta pantalla» para probar el partido contra la máquina.';
-      $('estado').textContent='Los mandos funcionan en la versión publicada en la web.';
+      $('pasos').innerHTML='Esta pantalla no ha podido abrir la conexión para los mandos. Puedes pulsar «Jugar desde esta pantalla» para probar el partido contra la máquina.';
+      $('estado').textContent='Sin conexión con el servicio de mandos. Revisa internet y recarga la página.';
     }
   }
 }
@@ -279,7 +279,11 @@ function conexion(k){
     if(!yo) return;
     if(m.t==='g'){ golpeDe(yo.pid,Math.max(0.1,Math.min(1,+m.p||0.5)),LAT,m.k==='g'||m.k==='c'?m.k:'n'); return; }
     if(S.fase==='sala'){
-      if(m.t==='equipo'&&(m.eq===0||m.eq===1)&&m.eq!==yo.eq&&jug.filter(j=>j.eq===m.eq).length<2){ yo.eq=m.eq; yo.pu=9; ordenar(); difundir(); }
+      if(m.t==='equipo'&&(m.eq===0||m.eq===1)&&m.eq!==yo.eq){
+        const alli=jug.filter(j=>j.eq===m.eq);
+        if(alli.length<2){ yo.eq=m.eq; yo.pu=9; }
+        else { const otro=alli.find(j=>j.pu===yo.pu)||alli[0]; otro.eq=yo.eq; yo.eq=m.eq; }   // equipo lleno: se cambia el sitio con uno de allí
+        ordenar(); difundir(); }
       else if(m.t==='cambio'){ jug.filter(j=>j.eq===yo.eq).forEach(j=>j.pu=1-j.pu); ordenar(); difundir(); }
       else if(m.t==='juegos'&&yo.pid===anf&&[1,3,5].includes(m.n)){ S.juegos=m.n; difundir(); }
       else if(m.t==='empezar'&&yo.pid===anf) empezar();

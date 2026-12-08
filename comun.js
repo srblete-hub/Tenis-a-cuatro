@@ -54,7 +54,7 @@
       c.beginPath(); c.ellipse(cx, cy + r * 0.68, r * 0.2, r * 0.17, 0, 0, 7); c.fill();
     }
     // ojos
-    for (const s of [-1, 1]) {
+    for (var s of [-1, 1]) {
       const x = cx + s * sep;
       c.fillStyle = oscuro; c.strokeStyle = oscuro; c.lineWidth = r * 0.055;
       if (a.ojos === 0) { c.beginPath(); c.arc(x, ojoY, t, 0, 7); c.fill(); }
@@ -104,7 +104,7 @@
     if (a.gafas) {
       c.strokeStyle = '#1c1c22'; c.lineWidth = r * 0.05;
       c.fillStyle = a.gafas === 3 ? 'rgba(20,20,28,.88)' : 'rgba(255,255,255,.16)';
-      for (const s of [-1, 1]) {
+      for (var s of [-1, 1]) {
         const x = cx + s * sep; c.beginPath();
         if (a.gafas === 1) c.arc(x, ojoY, r * 0.24, 0, 7);
         else c.rect(x - r * 0.26, ojoY - r * 0.18, r * 0.52, r * 0.36);
@@ -125,7 +125,7 @@
     if (a.pelo === 4) { c.beginPath(); c.moveTo(cx - R * 1.14, cy); c.lineTo(cx - R * 1.2, cy + R * 1.55); c.lineTo(cx + R * 1.2, cy + R * 1.55); c.lineTo(cx + R * 1.14, cy); c.arc(cx, cy, R * 1.14, 0, Math.PI, true); c.fill(); }
     if (a.pelo === 5) { c.beginPath(); c.ellipse(cx + R * 1.0, cy - R * 0.45, R * 0.36, R * 0.62, 0.5, 0, 7); c.fill(); }
     if (a.pelo === 7) { for (let i = 0; i < 11; i++) { const g = Math.PI * (0.92 + i * 0.116); c.beginPath(); c.arc(cx + Math.cos(g) * R * 1.02, cy + Math.sin(g) * R * 1.02, R * 0.36, 0, 7); c.fill(); } }
-    if (a.pelo === 8) { for (const s of [-1, 1]) { c.beginPath(); c.arc(cx + s * R * 0.78, cy - R * 0.92, R * 0.34, 0, 7); c.fill(); } }
+    if (a.pelo === 8) { for (var s of [-1, 1]) { c.beginPath(); c.arc(cx + s * R * 0.78, cy - R * 0.92, R * 0.34, 0, 7); c.fill(); } }
     if (a.pelo === 6) { c.beginPath(); for (let i = 0; i < 5; i++) { const x = cx + (i - 2) * R * 0.2; c.moveTo(x - R * 0.14, cy - R * 0.9); c.lineTo(x, cy - R * (1.5 - Math.abs(i - 2) * 0.1)); c.lineTo(x + R * 0.14, cy - R * 0.9); } c.fill(); }
     // cuerpo
     c.fillStyle = camiseta || OPC.color[a.color];
@@ -133,7 +133,7 @@
     c.quadraticCurveTo(cx + R * 0.95, cy + R * 1.05, cx + R * 0.95, h); c.fill();
     // cabeza
     c.fillStyle = piel; c.beginPath(); c.arc(cx, cy, R, 0, 7); c.fill();
-    for (const s of [-1, 1]) { c.beginPath(); c.arc(cx + s * R * 0.98, cy + R * 0.05, R * 0.15, 0, 7); c.fill(); }
+    for (var s of [-1, 1]) { c.beginPath(); c.arc(cx + s * R * 0.98, cy + R * 0.05, R * 0.15, 0, 7); c.fill(); }
     dibujarCara(c, a, cx, cy + R * 0.1, R * 0.92);
     // pelo por delante
     if (a.pelo && a.pelo !== 6) {
@@ -148,73 +148,110 @@
   }
 
   // ---------- Conexión ----------
-  // Por defecto WebRTC con PeerJS. ?local=1 usa BroadcastChannel (pruebas en un mismo navegador).
-  const Q = new URLSearchParams(location.search);
-  const LOCAL = Q.get('local') === '1';
-  function opcPeer() {
-    const p = Q.get('peer'); if (!p) return {};
-    const [host, port] = p.split(':');
-    return { host, port: +port || 9000, path: '/', secure: false };
+  // Mensajes por WebSocket a través de un repetidor MQTT público: funciona también en navegadores de tele,
+  // que no admiten conexión directa entre dispositivos. ?local=1 usa BroadcastChannel (pruebas).
+  var Q = new URLSearchParams(location.search);
+  var LOCAL = Q.get('local') === '1';
+  var REPETIDORES = Q.get('mq') ? [Q.get('mq')] : ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+  var PREF = 'tenis4/';
+  function paho() { var P = W.Paho; return P ? (P.Client ? P : P.MQTT) : null; }
+  function azarId() { return Math.random().toString(36).slice(2, 10); }
+  function publicar(P, cli, tema, obj) {
+    try { var m = new P.Message(JSON.stringify(obj)); m.destinationName = tema; m.qos = 0; cli.send(m); } catch (e) { }
   }
-  const PREF = 'tenis4-';
 
   function alojar(codigo, alConectar, alEstado) {
+    var cs = {};
     if (LOCAL) {
-      const bc = new BroadcastChannel(PREF + codigo), cs = {};
-      bc.onmessage = e => {
-        const m = e.data; if (m.to !== 'tv') return;
-        let k = cs[m.from];
-        if (!k) { k = cs[m.from] = { send: d => bc.postMessage({ to: m.from, d }), onmsg: null, onclose: null }; alConectar(k); }
+      var bc = new BroadcastChannel('tenis4-' + codigo);
+      bc.onmessage = function (e) {
+        var m = e.data; if (m.to !== 'tv') return;
+        var k = cs[m.from];
+        if (!k) { k = cs[m.from] = { send: function (d) { bc.postMessage({ to: m.from, d: d }); }, onmsg: null, onclose: null }; alConectar(k); }
         if (m.d && m.d.t === '_bye') { delete cs[m.from]; k.onclose && k.onclose(); return; }
+        if (m.d && m.d.t === '_ping') return;
         k.onmsg && k.onmsg(m.d);
       };
-      setTimeout(() => alEstado('ok'), 0);
+      setTimeout(function () { alEstado('ok'); }, 0);
       return;
     }
-    if (!W.Peer) { alEstado('sin'); return; }
-    let peer;
-    try { peer = new W.Peer(PREF + codigo, opcPeer()); } catch (e) { alEstado('sin'); return; }
-    peer.on('open', () => alEstado('ok'));
-    peer.on('connection', c => {
-      const k = { send: d => { try { c.send(d); } catch (e) { } }, onmsg: null, onclose: null };
-      c.on('open', () => alConectar(k));
-      c.on('data', d => k.onmsg && k.onmsg(d));
-      c.on('close', () => k.onclose && k.onclose());
-      c.on('error', () => k.onclose && k.onclose());
+    var P = paho(); if (!P) { alEstado('sin'); return; }
+    var temaTv = PREF + codigo + '/tv', abiertos = 0, fallos = 0;
+    REPETIDORES.forEach(function (uri, bi) {
+      function conectar() {
+        var cli;
+        try { cli = new P.Client(uri, 'tv' + azarId()); } catch (e) { fallo(); return; }
+        cli.onMessageArrived = function (msg) {
+          var m; try { m = JSON.parse(msg.payloadString); } catch (e) { return; }
+          if (!m || !m.from || !m.d) return;
+          var k = cs[m.from];
+          if (!k || k.bi !== bi) {
+            k = cs[m.from] = { bi: bi, visto: 0, onmsg: null, onclose: null, send: function (d) { publicar(P, cli, PREF + codigo + '/m/' + m.from, d); } };
+            alConectar(k);
+          }
+          k.visto = Date.now();
+          if (m.d.t === '_bye') { delete cs[m.from]; k.onclose && k.onclose(); return; }
+          if (m.d.t === '_ping') { k.send({ t: '_pong' }); return; }
+          k.onmsg && k.onmsg(m.d);
+        };
+        cli.onConnectionLost = function () { setTimeout(conectar, 2000); };
+        cli.connect({ timeout: 8, keepAliveInterval: 20, cleanSession: true,
+          onSuccess: function () { try { cli.subscribe(temaTv); } catch (e) { } abiertos++; alEstado('ok'); },
+          onFailure: fallo });
+      }
+      function fallo() { fallos++; if (!abiertos && fallos >= REPETIDORES.length) alEstado('sin'); setTimeout(conectar, 6000); }
+      conectar();
     });
-    peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) { } });
-    peer.on('error', e => alEstado(e && e.type === 'unavailable-id' ? 'ocupado' : (peer.open ? 'ok' : 'sin')));
+    setInterval(function () {   // un mando que lleva 10 s callado se da por desconectado
+      var ahora = Date.now();
+      Object.keys(cs).forEach(function (id) { var k = cs[id]; if (ahora - k.visto > 10000) { delete cs[id]; k.onclose && k.onclose(); } });
+    }, 2500);
   }
 
   function unirse(codigo, h) {  // h: {abierto, mensaje, cerrado}
-    const yo = 'm' + Math.random().toString(36).slice(2, 9);
+    var yo = 'm' + azarId();
     if (LOCAL) {
-      const bc = new BroadcastChannel(PREF + codigo);
-      bc.onmessage = e => { if (e.data.to === yo) h.mensaje(e.data.d); };
-      addEventListener('pagehide', () => bc.postMessage({ to: 'tv', from: yo, d: { t: '_bye' } }));
+      var bc = new BroadcastChannel('tenis4-' + codigo);
+      bc.onmessage = function (e) { if (e.data.to === yo) h.mensaje(e.data.d); };
+      addEventListener('pagehide', function () { bc.postMessage({ to: 'tv', from: yo, d: { t: '_bye' } }); });
       setTimeout(h.abierto, 0);
-      return { send: d => bc.postMessage({ to: 'tv', from: yo, d }) };
+      return { send: function (d) { bc.postMessage({ to: 'tv', from: yo, d: d }); } };
     }
-    const api = { send: () => { } };
-    let peer, vivo = false, reintento = 0;
+    var api = { send: function () { } };
+    var P = paho(), temaTv = PREF + codigo + '/tv', bi = 0, cli = null, unido = false, ultimo = 0, serie = 0, espera = 0;
     function conectar() {
-      clearTimeout(reintento);
-      if (!W.Peer) { h.cerrado('sin'); return; }
-      try { if (peer) peer.destroy(); } catch (e) { }
-      peer = new W.Peer(undefined, opcPeer());
-      peer.on('open', () => {
-        const c = peer.connect(PREF + codigo, { reliable: true });
-        c.on('open', () => { vivo = true; api.send = d => { try { c.send(d); } catch (e) { } }; h.abierto(); });
-        c.on('data', d => h.mensaje(d));
-        c.on('close', caido); c.on('error', caido);
-      });
-      peer.on('error', caido);
+      clearTimeout(espera);
+      if (!P) { h.cerrado('sin'); return; }
+      var miSerie = ++serie, c;
+      try { c = new P.Client(REPETIDORES[bi % REPETIDORES.length], yo + 'c' + miSerie); } catch (e) { otro(); return; }
+      cli = c;
+      c.onMessageArrived = function (msg) {
+        if (miSerie !== serie) return;
+        var d; try { d = JSON.parse(msg.payloadString); } catch (e) { return; }
+        ultimo = Date.now(); if (d && d.t !== '_pong') h.mensaje(d);
+      };
+      c.onConnectionLost = function () { if (miSerie === serie) otro(); };
+      var adios = new P.Message(JSON.stringify({ from: yo, d: { t: '_bye' } })); adios.destinationName = temaTv;
+      c.connect({ timeout: 6, keepAliveInterval: 15, cleanSession: true, willMessage: adios,
+        onSuccess: function () {
+          if (miSerie !== serie) return;
+          try { c.subscribe(PREF + codigo + '/m/' + yo); } catch (e) { }
+          api.send = function (d) { publicar(P, c, temaTv, { from: yo, d: d }); };
+          unido = true; ultimo = Date.now(); h.abierto();
+        },
+        onFailure: function () { if (miSerie === serie) otro(); } });
     }
-    function caido() {
-      if (vivo) { vivo = false; api.send = () => { }; }
-      h.cerrado('caido'); clearTimeout(reintento); reintento = setTimeout(conectar, 1500);
+    function otro() {     // prueba con el siguiente repetidor
+      var era = cli; cli = null; unido = false; api.send = function () { };
+      try { era && era.disconnect(); } catch (e) { }
+      bi++; h.cerrado('caido'); clearTimeout(espera); espera = setTimeout(conectar, 900);
     }
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && !vivo) conectar(); });
+    setInterval(function () {
+      if (!unido) return;
+      if (Date.now() - ultimo > 7000) { serie++; otro(); return; }   // la tele no contesta por aquí
+      api.send({ t: '_ping' });
+    }, 2500);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden && !unido) conectar(); });
     conectar();
     return api;
   }
