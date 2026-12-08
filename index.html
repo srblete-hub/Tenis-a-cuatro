@@ -25,28 +25,28 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <canvas id="c" aria-label="Pista de tenis"></canvas>
 
 <style>
-#marcador{position:fixed;left:16px;top:16px;background:#0d1c30e6;border-radius:14px;padding:8px 12px;display:none;font-variant-numeric:tabular-nums;min-width:230px}
+#marcador{position:fixed;left:16px;top:16px;background:rgba(13,28,48,.9);border-radius:14px;padding:8px 12px;display:none;font-variant-numeric:tabular-nums;min-width:230px}
 #marcador .f{display:grid;grid-template-columns:14px 1fr 28px 44px;gap:8px;align-items:center;padding:4px 0;font-size:18px}
 #marcador .p{width:12px;height:12px;border-radius:50%}
 #marcador .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
 #marcador .j{font-family:var(--tit);font-size:22px;text-align:center}
 #marcador .t{font-family:var(--tit);font-size:22px;text-align:center;background:#fff;color:#10233b;border-radius:6px}
 #marcador .s{font-size:11px;visibility:hidden}#marcador .f.saca .s{visibility:visible}
-#cartel{position:fixed;left:0;right:0;top:17%;text-align:center;pointer-events:none;font-family:var(--tit);font-size:80px;font-size:clamp(40px,9vw,120px);line-height:1;text-shadow:0 5px 0 #0d1c30,0 0 28px #0d1c3088;opacity:0;transition:opacity .15s}
+#cartel{position:fixed;left:0;right:0;top:17%;text-align:center;pointer-events:none;font-family:var(--tit);font-size:80px;font-size:clamp(40px,9vw,120px);line-height:1;text-shadow:0 5px 0 #0d1c30,0 0 28px rgba(13,28,48,.53);opacity:0;transition:opacity .15s}
 #cartel.on{opacity:1}
 #cartel small{display:block;font-family:var(--txt);font-weight:500;font-size:24px;font-size:clamp(15px,2.2vw,28px);margin-top:12px;text-shadow:0 2px 0 #0d1c30}
-#sala2{position:fixed;right:14px;top:14px;background:#0d1c30cc;border-radius:10px;padding:6px 10px;font-size:13px;color:var(--suave);display:none}
+#sala2{position:fixed;right:14px;top:14px;background:rgba(13,28,48,.8);border-radius:10px;padding:6px 10px;font-size:13px;color:var(--suave);display:none}
 </style>
 <div id="marcador" aria-live="polite"></div>
 <div id="cartel"></div>
 <div id="sala2"></div>
 
 <style>
-#sala,#fin{position:fixed;top:0;left:0;right:0;bottom:0;background:linear-gradient(#10233bf2,#10233bd9);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+#sala,#fin{position:fixed;top:0;left:0;right:0;bottom:0;background:linear-gradient(rgba(16,35,59,.95),rgba(16,35,59,.85));display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
 #fin{display:none;flex-direction:column;gap:18px;text-align:center}
 #fin h1{font-family:var(--tit);font-weight:400;font-size:72px;font-size:clamp(40px,8vw,96px);margin:0;text-wrap:balance}
 #fin p{margin:0;font-size:22px;color:var(--suave)}
-.marco{display:grid;grid-template-columns:minmax(240px,340px) minmax(280px,1fr);gap:28px;max-width:1150px;width:100%;margin:auto}
+.marco{display:flex;flex-wrap:wrap;display:grid;grid-template-columns:minmax(240px,340px) minmax(280px,1fr);gap:28px;max-width:1150px;width:100%;margin:auto}
 @media (max-width:760px){.marco{grid-template-columns:1fr;gap:16px}}
 .marco h1{font-family:var(--tit);font-weight:400;font-size:52px;font-size:clamp(34px,5vw,60px);margin:0 0 4px;line-height:1}
 .marco h1 span{color:var(--sol)}
@@ -56,15 +56,17 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #qr img,#qr canvas{display:block;max-width:100%;height:auto}
 #cod{font-family:var(--tit);font-size:44px;letter-spacing:8px}
 .lado{display:flex;flex-direction:column;gap:14px}
-.equipos{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.equipos>*{flex:1 1 200px;margin:4px}.fichas>*{flex:1 1 90px;margin:3px}.marco>*{flex:1 1 300px;margin:8px}
+@supports (display:grid){.equipos>*,.fichas>*,.marco>*{margin:0}}
+.equipos{display:flex;display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .eq{border-radius:18px;padding:14px;min-height:230px}
 .eq.sol{background:#5a3d0c}.eq.mar{background:#0b4a45}
 .eq h2{font-family:var(--tit);font-weight:400;font-size:26px;margin:0 0 10px}
-.fichas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.ficha{background:#0003;border-radius:14px;padding:8px;text-align:center;min-width:0}
+.fichas{display:flex;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ficha{background:rgba(0,0,0,.2);border-radius:14px;padding:8px;text-align:center;min-width:0}
 .ficha canvas{width:100%;max-width:120px;height:auto}
 .ficha b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ficha small{color:#ffffffb0}
+.ficha small{color:rgba(255,255,255,.7)}
 .pie{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .seg{display:flex;gap:6px}.seg button.on{background:#fff;color:#10233b;font-weight:700}
 .pri{background:var(--ok);color:#0d2a12;font-family:var(--tit);font-size:22px;padding:12px 22px}
@@ -78,6 +80,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
       <div id="qr"></div>
       <div><small style="color:var(--suave)">Código de la sala</small><div id="cod">····</div></div>
       <div id="estado">Preparando la sala…</div>
+      <div id="diag" style="font-size:10px;color:#7f93ad;word-break:break-all"></div>
     </div>
     <div class="lado">
       <div class="equipos">
@@ -243,15 +246,19 @@ function abrirSala(){
   if(T.Q.get('sala')) codigo=T.Q.get('sala').toUpperCase();
   if(!/^[A-Z]{4}$/.test(codigo)) codigo=nuevoCodigo();
   try{sessionStorage.setItem('tenis4.sala',codigo);}catch(e){}
-  let resp=false; setTimeout(()=>{ if(!resp) alEstado('sin'); },7000);
-  T.alojar(codigo,conexion,est=>{ resp=true; alEstado(est); });
-  function alEstado(est){
+  let resp=false; setTimeout(()=>{ if(!resp) alEstado('sin','sin respuesta en 12 s'); },12000);
+  T.alojar(codigo,conexion,(est,det)=>{ resp=true; alEstado(est,det); });
+  function alEstado(est,det){
+    $('diag').textContent=(det||'')+' — '+navigator.userAgent.replace(/^.*?\) /,'').slice(0,90);
+    if(est==='espera') return;
     if(est==='ocupado'){ try{sessionStorage.removeItem('tenis4.sala');}catch(e){} codigo=''; abrirSala(); return; }
     redOk=est==='ok';
     if(redOk){
       const u=new URL('mando.html',location.href);u.search='';u.hash='';u.searchParams.set('sala',codigo);
       if(T.LOCAL)u.searchParams.set('local','1'); if(T.Q.get('mq'))u.searchParams.set('mq',T.Q.get('mq'));
-      $('cod').textContent=codigo; $('qr').innerHTML='';
+      if(redOk&&$('cod').textContent===codigo) return;
+      $('cod').textContent=codigo; $('qr').innerHTML=''; $('qr').style.display='';
+      $('pasos').innerHTML='1. Escanea el código con la cámara del móvil.<br>2. Crea tu personaje.<br>3. Elige equipo y agarra el móvil como una raqueta.';
       try{new QRCode($('qr'),{text:u.href,width:200,height:200,correctLevel:QRCode.CorrectLevel.M});}catch(e){$('qr').textContent=u.href;}
       $('estado').textContent='Sala abierta. Esperando mandos…'; $('sala2').textContent='Sala '+codigo;
     }else{

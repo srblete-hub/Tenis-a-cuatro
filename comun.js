@@ -152,7 +152,7 @@
   // que no admiten conexión directa entre dispositivos. ?local=1 usa BroadcastChannel (pruebas).
   var Q = new URLSearchParams(location.search);
   var LOCAL = Q.get('local') === '1';
-  var REPETIDORES = Q.get('mq') ? [Q.get('mq')] : ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+  var REPETIDORES = Q.get('mq') ? [Q.get('mq')] : ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://mqtt.eclipseprojects.io:443/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
   var PREF = 'tenis4/';
   function paho() { var P = W.Paho; return P ? (P.Client ? P : P.MQTT) : null; }
   function azarId() { return Math.random().toString(36).slice(2, 10); }
@@ -175,12 +175,13 @@
       setTimeout(function () { alEstado('ok'); }, 0);
       return;
     }
-    var P = paho(); if (!P) { alEstado('sin'); return; }
-    var temaTv = PREF + codigo + '/tv', abiertos = 0, fallos = 0;
+    var P = paho(); if (!P) { alEstado('sin', 'no se cargó la librería de conexión'); return; }
+    var temaTv = PREF + codigo + '/tv', abiertos = 0, mal = {}, info = REPETIDORES.map(function () { return '…'; });
+    function detalle() { return REPETIDORES.map(function (u, i) { return u.split('/')[2] + ' ' + info[i]; }).join(' | '); }
     REPETIDORES.forEach(function (uri, bi) {
       function conectar() {
         var cli;
-        try { cli = new P.Client(uri, 'tv' + azarId()); } catch (e) { fallo(); return; }
+        try { cli = new P.Client(uri, 'tv' + azarId()); } catch (e) { fallo({ errorMessage: String(e && e.message || e) }); return; }
         cli.onMessageArrived = function (msg) {
           var m; try { m = JSON.parse(msg.payloadString); } catch (e) { return; }
           if (!m || !m.from || !m.d) return;
@@ -194,12 +195,13 @@
           if (m.d.t === '_ping') { k.send({ t: '_pong' }); return; }
           k.onmsg && k.onmsg(m.d);
         };
-        cli.onConnectionLost = function () { setTimeout(conectar, 2000); };
+        cli.onConnectionLost = function (r) { info[bi] = 'cortado ' + (r && r.errorCode || ''); alEstado(abiertos ? 'ok' : 'sin', detalle()); setTimeout(conectar, 2000); };
         cli.connect({ timeout: 8, keepAliveInterval: 20, cleanSession: true,
-          onSuccess: function () { try { cli.subscribe(temaTv); } catch (e) { } abiertos++; alEstado('ok'); },
+          onSuccess: function () { try { cli.subscribe(temaTv); } catch (e) { } abiertos++; info[bi] = 'ok'; alEstado('ok', detalle()); },
           onFailure: fallo });
       }
-      function fallo() { fallos++; if (!abiertos && fallos >= REPETIDORES.length) alEstado('sin'); setTimeout(conectar, 6000); }
+      function fallo(e) { mal[bi] = 1; info[bi] = 'error ' + (e && (e.errorCode || '')) + ' ' + String(e && e.errorMessage || '').slice(0, 60);
+        alEstado(abiertos ? 'ok' : (Object.keys(mal).length >= REPETIDORES.length ? 'sin' : 'espera'), detalle()); setTimeout(conectar, 6000); }
       conectar();
     });
     setInterval(function () {   // un mando que lleva 10 s callado se da por desconectado
