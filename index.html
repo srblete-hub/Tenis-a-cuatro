@@ -112,8 +112,9 @@ const LAT=0.07; // retardo medio móvil → pantalla que se descuenta al calcula
 
 // ============ Escena ============
 const cv=$('c');
-const ren=new THREE.WebGLRenderer({canvas:cv,antialias:true});
-ren.setPixelRatio(Math.min(devicePixelRatio||1,2));
+const TELE=/Tizen|SMART-TV|SmartTV|Web0S|webOS/i.test(navigator.userAgent); // navegador de una tele: gráficos más ligeros
+const ren=new THREE.WebGLRenderer({canvas:cv,antialias:!TELE});
+ren.setPixelRatio(TELE?1:Math.min(devicePixelRatio||1,2));
 const esc=new THREE.Scene();
 const cam=new THREE.PerspectiveCamera(36,1,0.1,300);
 function medir(){
