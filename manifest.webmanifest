@@ -1,0 +1,17 @@
+{
+  "name": "Tenis a Cuatro",
+  "short_name": "Tenis a 4",
+  "description": "Minijuegos para jugar en grupo: una pantalla y los móviles como mando.",
+  "start_url": "app.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#10233b",
+  "theme_color": "#10233b",
+  "lang": "es",
+  "icons": [
+    {"src": "assets/icono-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "assets/icono-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "assets/icono-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
