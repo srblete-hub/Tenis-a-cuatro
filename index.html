@@ -1197,7 +1197,7 @@ function caja3(sc,w,h,d,c,x,y,z){ const m=new THREE.Mesh(new THREE.BoxGeometry(w
         else { let ob=null, md=1e9; vivos.forEach(q=>{ if(q!==p){ const d=Math.hypot(q.x-p.x,q.z-p.z); if(d<md){ md=d; ob=q; } } });
           if(J.av&&!J.av.cae&&p.x*J.av.dx+p.z*J.av.dz>-0.8){ ax=-J.av.dx; az=-J.av.dz; }
           else if(ob){ const ux=(ob.x-p.x)/md, uz=(ob.z-p.z)/md, k=md>7?1:md<4?-1:0; p.ia-=dt; if(p.ia<=0){ p.ia=0.8+Math.random()*1.2; p.lado=-p.lado; }
-            ax=ux*k-uz*p.lado*0.8; az=uz*k+ux*p.lado*0.8; if(p.cd<=0&&md<12&&Math.random()<dt*0.9){ p.ang=Math.atan2(ux,uz)+(Math.random()-0.5)*1.0; lanzar(p); ax=az=0; } } }
+            ax=ux*k-uz*p.lado*0.8; az=uz*k+ux*p.lado*0.8; if(p.cd<=0&&md<12&&Math.random()<dt*0.4){ p.ang=Math.atan2(ux,uz)+(Math.random()-0.5)*1.0; lanzar(p); ax=az=0; } } }
         const m=Math.hypot(ax,az); if(m>1){ ax/=m; az/=m; } if(m>0.2&&(humanoS(p)||p.cd<0.3)) p.ang=Math.atan2(ax,az);
         p.x+=(ax*6+p.kx)*dt; p.z+=(az*6+p.kz)*dt; p.kx*=Math.exp(-5*dt); p.kz*=Math.exp(-5*dt); p.cd-=dt; p.inv-=dt; p.tiro=(p.tiro||0)-dt; pose(p,m>0.2?6:0,dt);
         obst.forEach(o=>{ const d=Math.hypot(p.x-o.x,p.z-o.z); if(d<o.r+0.45&&d>0.001){ p.x=o.x+(p.x-o.x)/d*(o.r+0.45); p.z=o.z+(p.z-o.z)/d*(o.r+0.45); } });
