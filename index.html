@@ -125,7 +125,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #tMed{position:fixed;left:50%;bottom:130px;width:240px;margin-left:-120px;height:22px;border-radius:11px;background:rgba(0,0,0,.45);overflow:hidden;display:none;pointer-events:none}
 #tMed i{position:absolute;left:49%;width:22%;top:0;bottom:0;background:#7bd66a}#tMed b{position:absolute;top:0;bottom:0;width:6px;margin-left:-3px;background:#fff;left:0}
 #gira{position:fixed;left:50%;top:64px;-webkit-transform:translateX(-50%);transform:translateX(-50%);background:rgba(13,28,48,.8);border-radius:12px;padding:6px 12px;font-size:13px;display:none;pointer-events:none}
-body.solo #qr,body.solo #pasos{display:none}
+body.solo #qr{display:none}
 </style>
 <div id="tac"><div id="tPal"><div id="tPomo"></div></div><div id="tBot"><button id="tC">Globo</button><button id="tB">Revés</button><button id="tA">Golpe</button></div></div>
 <div id="tMed"><i></i><b id="tAguja"></b></div>
@@ -136,7 +136,7 @@ body.solo #qr,body.solo #pasos{display:none}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/paho-mqtt/1.0.1/mqttws31.min.js"></script>
-<script src="comun.js?v=17"></script>
+<script src="comun.js?v=18"></script>
 <script>
 (function(){
 'use strict';
@@ -406,7 +406,7 @@ function abrirSala(){
       if(T.LOCAL)u.searchParams.set('local','1'); if(T.Q.get('mq'))u.searchParams.set('mq',T.Q.get('mq'));
       if(redOk&&$('cod').textContent===codigo) return;
       $('cod').textContent=codigo; $('qr').innerHTML=''; $('qr').style.display='';
-      $('pasos').innerHTML='1. Escanea el código con la cámara del móvil.<br>2. Crea tu personaje.<br>3. Elige equipo: tu móvil es el mando, con palanca y botones.';
+      $('pasos').innerHTML=T.Q.get('solo')==='1'?'Para jugar con otra persona: que abra la app, pulse <b>«Unirme con código»</b> y escriba este código. Verá el juego en su móvil.':'1. Escanea el código con la cámara del móvil.<br>2. Crea tu personaje.<br>3. Elige equipo: tu móvil es el mando, con palanca y botones.';
       try{new QRCode($('qr'),{text:u.href,width:200,height:200,correctLevel:QRCode.CorrectLevel.M});}catch(e){$('qr').textContent=u.href;}
       $('estado').textContent='Sala abierta. Esperando mandos…'; $('sala2').textContent='Sala '+codigo;
     }else{
@@ -434,6 +434,7 @@ function conexion(k){
     if(!yo) return;
     if(m.t==='e'){ const c=chars.find(q=>q.pid===yo.pid&&!q.fuera), tx=['¡Toma!','¡Uy!','¡Bien jugado!'][m.n|0]; if(c&&tx&&S.fase!=='sala'&&S.fase!=='fin'&&!c.emo){ const sp=etiqueta(tx,c.eq); sp.position.y=3.05; sp.scale.set(2.9,0.86,1); c.g.add(sp); c.emo=sp; setTimeout(()=>{ c.g.remove(sp); c.emo=null; },1700); } return; }
     if(m.t==='b'){ yo.bt=yo.bt||{}; yo.bt[String(m.k)]=!!m.d; return; }
+    if(m.t==='rtc'){ rtc(yo,m); return; }
     if(m.t==='j'){ yo.jx=Math.max(-1,Math.min(1,+m.x||0)); yo.jy=Math.max(-1,Math.min(1,+m.y||0)); yo.jT=performance.now(); return; }
     if(m.t==='g'){ golpeDe(yo.pid,Math.max(0.1,Math.min(1,+m.p||0.5)),LAT,m.k==='g'||m.k==='c'?m.k:'n',!!m.tap); return; }
     if(S.fase==='sala'){
@@ -448,17 +449,41 @@ function conexion(k){
       else if(m.t==='empezar'&&yo.pid===anf) empezar();
     } else if(S.fase==='fin'&&m.t==='empezar'&&yo.pid===anf) aSala();
   };
-  k.onclose=()=>{ if(!yo||yo.k!==k) return; yo.on=false;
+  k.onclose=()=>{ if(!yo||yo.k!==k) return; yo.on=false; if(yo.pc){ try{yo.pc.close();}catch(e){} yo.pc=null; }
     if(S.fase==='sala'){ jug=jug.filter(j=>j!==yo); if(anf===yo.pid) anf=jug[0]?jug[0].pid:null; ordenar(); }
     difundir(); };
 }
+// Quien se une con código puede ver el juego en su móvil: se le envía la imagen del lienzo en directo (WebRTC).
+// La conexión se negocia por el mismo canal de mensajes de los mandos.
+let flujo=null, hudAnt='';
+function rtc(yo,m){
+  try{
+    if(m.pide){
+      if(!window.RTCPeerConnection||!cv.captureStream){ yo.k.send({t:'rtc',no:1}); return; }
+      if(yo.pc){ try{yo.pc.close();}catch(e){} }
+      if(!flujo) flujo=cv.captureStream(24);
+      const pc=yo.pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]});
+      flujo.getTracks().forEach(t=>pc.addTrack(t,flujo));
+      pc.onicecandidate=e=>{ if(e.candidate) yo.k.send({t:'rtc',ice:e.candidate.toJSON?e.candidate.toJSON():e.candidate}); };
+      pc.createOffer().then(o=>pc.setLocalDescription(o)).then(()=>yo.k.send({t:'rtc',sdp:{type:pc.localDescription.type,sdp:pc.localDescription.sdp}})).catch(()=>yo.k.send({t:'rtc',no:1}));
+      hudAnt='';
+    } else if(m.sdp&&yo.pc){ yo.pc.setRemoteDescription(m.sdp).catch(()=>{}); }
+    else if(m.ice&&yo.pc){ yo.pc.addIceCandidate(m.ice).catch(()=>{}); }
+  }catch(e){ try{ yo.k.send({t:'rtc',no:1}); }catch(_){} }
+}
+setInterval(()=>{   // marcador y carteles (van fuera del lienzo) para quienes ven el juego en su móvil
+  const quien=jug.filter(j=>j.pc&&j.k&&j.on); if(!quien.length) return;
+  const c=$('cartel'), mk=$('marcador'), f=$('fin');
+  const h={t:'hud',m:mk.style.display==='block'?mk.innerHTML:'',c:c.classList.contains('on')?c.innerHTML:'',cc:c.style.color||'',f:f.style.display==='flex'?[$('finT').textContent,$('finT').style.color,$('finS').textContent]:null}, tx=JSON.stringify(h);
+  if(tx!==hudAnt){ hudAnt=tx; quien.forEach(j=>j.k.send(h)); }
+},250);
 function ordenar(){[0,1].forEach(e=>jug.filter(j=>j.eq===e).sort((a,b)=>a.pu-b.pu).forEach((j,i)=>j.pu=i));}
 function difundir(){
   const m=mensajeSala(S.fase==='sala'?'sala':'juego');
   jug.forEach(j=>j.k&&j.on&&j.k.send(m)); pintarSala();
 }
 function atodos(m){jug.forEach(j=>j.k&&j.on&&j.k.send(m));}
-function mensajeSala(fase){ return {t:'sala',fase:fase,juegos:S.juegos,modo:S.modo,mando:mandoDe(S.modo),modos:MODOS.map(m=>[m[0],m[1]]),anf,jug:jug.map(j=>({pid:j.pid,nombre:j.nombre,eq:j.eq,pu:j.pu}))}; }
+function mensajeSala(fase){ return {t:'sala',ver:typeof SOLO!=='undefined'&&SOLO,fase:fase,juegos:S.juegos,modo:S.modo,mando:mandoDe(S.modo),modos:MODOS.map(m=>[m[0],m[1]]),anf,jug:jug.map(j=>({pid:j.pid,nombre:j.nombre,eq:j.eq,pu:j.pu}))}; }
 function pintarSala(){
   if(!$('segM').firstChild) $('segM').innerHTML=MODOS.map(m=>'<button class="jg" data-m="'+m[0]+'"><img src="assets/mini_'+m[3]+'.jpg" alt="" width="480" height="270"><b>'+m[1]+'</b><small>'+m[2]+'</small></button>').join('');
   [0,1].forEach(e=>{
@@ -1363,7 +1388,7 @@ addEventListener('pointerdown',audio,{once:true});
 window.__tenis={S,B,chars,get JG(){return JG;},JUEGOS,get SU(){return SU;},pasoSumo,cam,set camara(v){CAMY=v[0];CAMZ=v[1];MIRAZ=v[2];},get BK(){return BK;},pasoBasket,get jug(){return jug;},golpeDe,empezar,paso};
 
 medir(); abrirSala(); pintarSala(); requestAnimationFrame(cuadro);
-if(SOLO){ document.body.className+=' solo'; setTimeout(()=>{ if(!yoLocal()) $('btLocal').click(); },300); }
+if(SOLO){ document.body.className+=' solo'; $('pasos').style.display='block'; $('pasos').innerHTML='Para jugar con otra persona: que abra la app, pulse <b>«Unirme con código»</b> y escriba este código. Verá el juego en su móvil.'; setTimeout(()=>{ if(!yoLocal()) $('btLocal').click(); },300); }
 })();
 </script>
 </body>

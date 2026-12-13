@@ -50,6 +50,17 @@ input{font:inherit;color:inherit;background:var(--panel);border:2px solid var(--
 #pJuego{padding:0;max-width:none;height:100%;gap:0}
 #golpe{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:var(--mio,#19b3a6);color:#fff;transition:filter .12s;padding:60px 14px 10px;text-align:center}
 #golpe.flash{filter:brightness(1.5)}
+#golpe{position:relative;overflow:hidden}
+#vid{display:none;position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;background:#0c1b30}
+#btVer{position:absolute;right:10px;top:48px;padding:6px 12px;font-size:12px;border-radius:14px;background:rgba(0,0,0,.35);z-index:2}
+#vMarc,#vCart{display:none;position:absolute;z-index:1;pointer-events:none}
+#vMarc{left:8px;top:44px;background:#fffaf0;color:#10233b;border:3px solid #10233b;border-radius:12px;padding:2px 8px;font-size:12px;text-align:left;max-width:60%}
+#vMarc .f{display:flex;align-items:center;padding:1px 0}#vMarc .f>*{margin-right:6px}#vMarc .p{width:9px;height:9px;border-radius:50%;flex:none}#vMarc .n{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#vMarc .s{font-size:9px;visibility:hidden}#vMarc .saca .s{visibility:visible}#vMarc .t{background:#10233b;color:#fff;border-radius:6px;padding:0 6px;font-weight:700}#vMarc .j{font-weight:700}
+#vCart{left:0;right:0;top:30%;text-align:center;font-family:var(--tit);font-size:34px;line-height:1;color:#ffd84d;text-shadow:-2px -2px 0 #10233b,2px -2px 0 #10233b,-2px 2px 0 #10233b,2px 2px 0 #10233b,0 5px 0 #10233b}
+#vCart small{display:block;font-family:var(--txt);font-size:14px;color:#fff;margin-top:6px}
+#pJuego.video #vid,#pJuego.video #vMarc,#pJuego.video #vCart{display:block}
+#pJuego.video #golpe{padding:0;justify-content:flex-end}#pJuego.video #gTxt{font-size:18px;position:relative;z-index:1;text-shadow:0 2px 0 #10233b}#pJuego.video #gSub,#pJuego.video #btVer{display:none}
+@media (orientation:landscape){#pJuego.video #golpe{position:fixed;left:0;top:0;right:0;bottom:0}#pJuego.video #mandos{position:fixed;left:0;right:0;bottom:0;background:transparent;z-index:3;pointer-events:none}#pJuego.video #mandos>*{pointer-events:auto;opacity:.85}#pJuego.video #emos{display:none!important}#pJuego.video #barra{display:none}}
 #golpe .gr{font-family:var(--tit);font-size:40px;line-height:1}
 #golpe .ch{font-size:15px;opacity:.92;max-width:320px}
 #barra{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;padding:10px 14px;font-size:14px;background:#0006;z-index:2}
@@ -123,7 +134,7 @@ input{font:inherit;color:inherit;background:var(--panel);border:2px solid var(--
   <div id="barra"><span id="quien"></span><span id="marc"></span></div>
   <button id="btSensor" style="display:none;position:fixed;left:12px;right:12px;top:70px;background:#fff;color:#10233b;font-weight:700;z-index:3;font-size:13px">Este móvil no envía movimiento: usa la palanca y los botones. Toca aquí si quieres activar el movimiento.</button>
   <div id="sens" style="position:fixed;left:0;right:0;top:44px;text-align:center;font-size:11px;color:#ffffffaa;pointer-events:none"></div>
-  <div id="golpe"><span class="gr" id="gTxt">¡A jugar!</span><span class="ch" id="gSub">Palanca para moverte. Golpe cuando el anillo de la bola se ponga verde.</span>
+  <div id="golpe"><video id="vid" autoplay playsinline muted></video><div id="vMarc"></div><div id="vCart"></div><button id="btVer">Ver el juego aquí</button><span class="gr" id="gTxt">¡A jugar!</span><span class="ch" id="gSub">Palanca para moverte. Golpe cuando el anillo de la bola se ponga verde.</span>
     <div id="medidor"><i id="medZona"></i><b id="medAguja"></b></div></div>
   <div id="emos"><button data-e="0">¡Toma!</button><button data-e="1">¡Uy!</button><button data-e="2">¡Bien jugado!</button></div>
   <div id="mandos">
@@ -137,7 +148,7 @@ input{font:inherit;color:inherit;background:var(--panel);border:2px solid var(--
 </section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/paho-mqtt/1.0.1/mqttws31.min.js"></script>
-<script src="comun.js?v=17"></script>
+<script src="comun.js?v=18"></script>
 <script>
 (function(){
 'use strict';
@@ -212,8 +223,23 @@ $('btEntrar').onclick=async()=>{
   });
 };
 
+// ----- Ver el juego en este móvil: el anfitrión envía la imagen en directo -----
+let pc=null, pedido=0;
+function pedirVideo(){ if(!conectado||!window.RTCPeerConnection) return; const n=Date.now(); if(n-pedido<4000) return; pedido=n; red.send({t:'rtc',pide:1}); }
+function rtc(m){
+  if(m.no){ $('btVer').textContent='El anfitrión no puede enviar la imagen'; return; }
+  if(m.sdp){ try{ if(pc) pc.close(); }catch(e){}
+    pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]});
+    pc.ontrack=e=>{ const v=$('vid'); v.srcObject=e.streams[0]||new MediaStream([e.track]); $('pJuego').classList.add('video'); const p=v.play(); if(p&&p.catch) p.catch(()=>{}); };
+    pc.onicecandidate=e=>{ if(e.candidate) red.send({t:'rtc',ice:e.candidate.toJSON?e.candidate.toJSON():e.candidate}); };
+    pc.onconnectionstatechange=()=>{ if(pc&&(pc.connectionState==='failed'||pc.connectionState==='disconnected')){ $('pJuego').classList.remove('video'); pedido=0; setTimeout(pedirVideo,1500); } };
+    pc.setRemoteDescription(m.sdp).then(()=>pc.createAnswer()).then(a=>pc.setLocalDescription(a)).then(()=>red.send({t:'rtc',sdp:{type:pc.localDescription.type,sdp:pc.localDescription.sdp}})).catch(()=>{});
+  } else if(m.ice&&pc){ pc.addIceCandidate(m.ice).catch(()=>{}); }
+}
 function recibir(m){
-  if(m.t==='sala'){ sala=m; pintarSala(); aplicarModo(); if(m.fase==='sala'){ if(!$('pEditor').classList.contains('on')) ver('pSala'); } else ver('pJuego'); }
+  if(m.t==='rtc'){ rtc(m); return; }
+  if(m.t==='hud'){ $('vMarc').innerHTML=m.m||''; $('vMarc').style.visibility=m.m?'visible':'hidden'; const c=$('vCart'); if(m.f){ c.innerHTML=''; c.textContent=m.f[0]; const s=document.createElement('small'); s.textContent=m.f[2]; c.appendChild(s); c.style.color=m.f[1]||'#ffd84d'; } else { c.innerHTML=m.c||''; c.style.color=m.cc||'#ffd84d'; } return; }
+  if(m.t==='sala'){ sala=m; pintarSala(); aplicarModo(); if(m.ver&&m.fase!=='sala'&&!$('pJuego').classList.contains('video')) pedirVideo(); if(m.fase==='sala'){ if(!$('pEditor').classList.contains('on')) ver('pSala'); } else ver('pJuego'); }
   else if(m.t==='golpe'){ vibra(m.pot>0.7?60:35); $('gTxt').textContent=m.txt; flash(); }
   else if(m.t==='aviso'){ $('gTxt').textContent=m.txt; if(m.sub!=null)$('gSub').textContent=m.sub; if(m.vib)vibra(m.vib); }
   else if(m.t==='marc'){ $('marc').textContent=m.txt; }
@@ -336,6 +362,7 @@ function boton(id,k){
   b.addEventListener('pointerup',fin); b.addEventListener('pointercancel',fin);
 }
 boton('bA','n'); boton('bB','c'); boton('bC','g');
+$('btVer').onclick=()=>{ pedido=0; pedirVideo(); $('btVer').textContent='Conectando la imagen…'; };
 $('emos').onclick=e=>{ const n=e.target.dataset.e; if(n!=null&&conectado) red.send({t:'e',n:+n}); };
 function aplicarModo(){ const d=(sala&&sala.mando)||{pal:true,a:'Golpe',b:'Revés',c:'Globo',emos:true}; $('medidor').style.display=d.med?'block':'none'; $('bB').style.visibility=d.b?'visible':'hidden'; $('bC').style.visibility=d.c?'visible':'hidden'; $('bA').style.visibility=d.a?'visible':'hidden'; $('palanca').style.visibility=d.pal?'visible':'hidden'; $('emos').style.display=d.emos?'flex':'none'; if(d.a)$('bA').textContent=d.a; if(d.b)$('bB').textContent=d.b; if(d.c)$('bC').textContent=d.c; }
 
