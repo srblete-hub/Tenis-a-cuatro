@@ -132,7 +132,7 @@ input{font:inherit;color:inherit;background:var(--panel);border:2px solid var(--
 </section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/paho-mqtt/1.0.1/mqttws31.min.js"></script>
-<script src="comun.js?v=11"></script>
+<script src="comun.js?v=12"></script>
 <script>
 (function(){
 'use strict';
@@ -229,6 +229,7 @@ function pintarSala(){
   const anf=sala.anf===pid;
   $('soloAnf').style.display=anf?'flex':'none'; $('esperaAnf').style.display=anf?'none':'block';
   $('segJ').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.j===sala.juegos));
+  if(sala.modos&&$('segM').children.length!==sala.modos.length) $('segM').innerHTML=sala.modos.map(q=>'<button data-m="'+q[0]+'">'+esc(q[1])+'</button>').join('');
   $('segM').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===(sala.modo||'tenis')));
   $('segJ').style.display=$('pDur').style.display=(sala.modo==='tenis'||!sala.modo)?'':'none';
   $('btCambio').style.display=sala.jug.filter(j=>j.eq===yo.eq).length===2?'block':'none';
@@ -305,7 +306,7 @@ function escuchar(){
 }
 function enviar(p,k,tap){ if(!conectado) return; const m={t:'g',p:+p.toFixed(2),k:k||'n'}; if(tap)m.tap=1; red.send(m); flash(); }
 // ----- Mando táctil: palanca para moverse y botones para golpear -----
-const esBasket=()=>!!(sala&&sala.modo==='basket');
+const esBasket=()=>!!(sala&&sala.mando&&sala.mando.med);
 const pal=$('palanca'), pomo=$('pomo'); let jid=null, jx=0, jy=0, jEnv=0, jxE=0, jyE=0;
 function ponJ(x,y,ya){ jx=x; jy=y; pomo.style.transform='translate('+(x*45)+'px,'+(-y*45)+'px)'; const n=performance.now();
   if(conectado&&(ya||(n-jEnv>70&&(Math.abs(x-jxE)>0.08||Math.abs(y-jyE)>0.08)))){ jEnv=n; jxE=x; jyE=y; red.send({t:'j',x:+x.toFixed(2),y:+y.toFixed(2)}); } }
@@ -330,7 +331,7 @@ function boton(id,k){
 }
 boton('bA','n'); boton('bB','c'); boton('bC','g');
 $('emos').onclick=e=>{ const n=e.target.dataset.e; if(n!=null&&conectado) red.send({t:'e',n:+n}); };
-function aplicarModo(){ const k=esBasket(), su=!!(sala&&sala.modo==='sumo'); $('medidor').style.display=k?'block':'none'; $('bB').style.visibility=$('bC').style.visibility=(k||su)?'hidden':'visible'; $('palanca').style.visibility=k?'hidden':'visible'; $('emos').style.display=(k||su)?'none':'flex'; $('bA').textContent=k?'Tirar':su?'Embestir':'Golpe'; }
+function aplicarModo(){ const d=(sala&&sala.mando)||{pal:true,a:'Golpe',b:'Revés',c:'Globo',emos:true}; $('medidor').style.display=d.med?'block':'none'; $('bB').style.visibility=d.b?'visible':'hidden'; $('bC').style.visibility=d.c?'visible':'hidden'; $('bA').style.visibility=d.a?'visible':'hidden'; $('palanca').style.visibility=d.pal?'visible':'hidden'; $('emos').style.display=d.emos?'flex':'none'; if(d.a)$('bA').textContent=d.a; if(d.b)$('bB').textContent=d.b; if(d.c)$('bC').textContent=d.c; }
 
 // Aviso si el móvil no manda datos de movimiento, y lectura en vivo para ajustar
 async function pedirSensor(){
