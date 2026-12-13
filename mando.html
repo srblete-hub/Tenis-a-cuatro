@@ -24,9 +24,9 @@ body{background:var(--fondo);color:var(--texto);font-family:var(--txt);overscrol
 .pant.on{display:flex}
 h1{font-family:var(--tit);font-weight:400;font-size:28px;margin:0;letter-spacing:.5px}
 p{margin:0;color:var(--suave);line-height:1.4}
-button{font:inherit;color:inherit;border:0;border-radius:14px;background:var(--panel);padding:14px 16px;cursor:pointer}
+button{font:inherit;font-weight:500;color:inherit;border:0;border-radius:14px;background:var(--panel);padding:14px 16px;cursor:pointer}
 button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
-.pri{background:var(--ok);color:#0d2a12;font-family:var(--tit);font-size:22px;padding:16px}
+.pri{background:var(--ok);color:#0d2a12;font-family:var(--txt);font-weight:700;font-size:19px;padding:16px}
 .sec{border:2px solid var(--linea)}
 input{font:inherit;color:inherit;background:var(--panel);border:2px solid var(--linea);border-radius:12px;padding:12px 14px;width:100%;user-select:text;-webkit-user-select:text}
 .retrato{align-self:center;background:radial-gradient(circle at 50% 35%,#2b5488,#17304f);border-radius:24px}
@@ -57,9 +57,9 @@ input{font:inherit;color:inherit;background:var(--panel);border:2px solid var(--
 #palanca{width:156px;height:156px;border-radius:50%;background:var(--panel);border:3px solid var(--linea);position:relative;touch-action:none;flex:none}
 #pomo{position:absolute;left:50%;top:50%;width:66px;height:66px;margin:-33px 0 0 -33px;border-radius:50%;background:#f3f7fc;box-shadow:0 4px 0 #9fb6d3;pointer-events:none}
 #botones{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;gap:8px;align-items:center;justify-items:center}
-.bt{width:84px;height:84px;border-radius:50%;padding:0;font-family:var(--tit);font-size:16px;touch-action:none}
+.bt{width:84px;height:84px;border-radius:50%;padding:0;font-family:var(--txt);font-weight:700;font-size:15px;touch-action:none}
 .bt:active{filter:brightness(1.25);transform:scale(.96)}
-#bA{background:var(--ok);color:#0d2a12;width:118px;height:118px;font-size:24px;grid-column:2;grid-row:1 / span 2}
+#bA{background:var(--ok);color:#0d2a12;width:118px;height:118px;font-size:20px;grid-column:2;grid-row:1 / span 2}
 #bC{background:#2f7fe0;color:#fff;grid-column:1;grid-row:1}
 #bB{background:var(--sol);color:#3a2500;grid-column:1;grid-row:2}
 #emos{display:flex;justify-content:center;background:#0c1b30;padding:8px 8px 0}#emos button{margin:0 4px;padding:6px 12px;font-size:13px;border-radius:16px;background:var(--panel)}
@@ -137,7 +137,7 @@ input{font:inherit;color:inherit;background:var(--panel);border:2px solid var(--
 </section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/paho-mqtt/1.0.1/mqttws31.min.js"></script>
-<script src="comun.js?v=15"></script>
+<script src="comun.js?v=17"></script>
 <script>
 (function(){
 'use strict';

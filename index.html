@@ -21,7 +21,7 @@
 html,body{height:100%;margin:0;overflow:hidden}
 body{background:var(--noche);color:var(--texto);font-family:var(--txt)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-button{font:inherit;color:inherit;border:0;border-radius:14px;background:var(--linea);padding:10px 16px;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.35)}
+button{font:inherit;font-weight:500;color:inherit;border:0;border-radius:14px;background:var(--linea);padding:10px 16px;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.35)}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #c{position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;display:block;touch-action:none}
 </style>
@@ -79,12 +79,12 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .jg{flex:1 1 92px;margin:4px;padding:0 0 8px;overflow:hidden;text-align:left;border:3px solid transparent;background:var(--panel);border-radius:14px;color:inherit;min-width:0}
 .jg img{display:block;width:100%;height:auto}
 .jg .hueco{height:0;padding-top:28%;padding-bottom:28%;position:relative;background:#22344f;font-size:30px;line-height:0;text-align:center}
-.jg b{display:block;padding:5px 8px 0;font-family:var(--tit);font-weight:400;font-size:15px;line-height:1.1}
+.jg b{display:block;padding:5px 8px 0;font-family:var(--txt);font-weight:700;font-size:13px;line-height:1.15}
 .jg small{display:block;padding:0 8px;color:var(--suave);font-size:11px;line-height:1.2}
 .jg.on{border-color:#ffd84d;box-shadow:0 5px 0 #b98a12}.jg.pronto{opacity:.55}
 .pie{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .seg{display:flex;gap:6px}.seg button.on{background:#fff;color:#10233b;font-weight:700}
-.pri{background:#ffd84d;color:#3a2500;font-family:var(--tit);font-size:24px;padding:12px 26px;box-shadow:0 5px 0 #b98a12}
+.pri{background:#ffd84d;color:#3a2500;font-family:var(--txt);font-weight:700;font-size:19px;padding:12px 26px;box-shadow:0 5px 0 #b98a12}
 #estado{color:var(--suave);font-size:14px}
 </style>
 <div id="sala">
@@ -113,13 +113,30 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     </div>
   </div>
 </div>
+<style>
+#tac{position:fixed;left:0;right:0;bottom:0;display:none;justify-content:space-between;align-items:flex-end;padding:0 18px 18px;padding-bottom:max(18px,env(safe-area-inset-bottom));pointer-events:none;-webkit-user-select:none;user-select:none}
+#tac>*{pointer-events:auto;touch-action:none}
+#tPal{width:140px;height:140px;border-radius:50%;background:rgba(16,35,59,.45);border:3px solid rgba(255,255,255,.55);position:relative}
+#tPomo{position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;background:rgba(255,255,255,.85);pointer-events:none}
+#tBot{display:flex;align-items:flex-end}
+#tBot button{width:70px;height:70px;border-radius:50%;padding:0;margin-left:8px;font-family:var(--txt);font-weight:700;font-size:13px;opacity:.9;touch-action:none}
+#tBot #tA{width:98px;height:98px;font-size:17px;background:#7bd66a;color:#0d2a12}
+#tB{background:#f5a623;color:#3a2500}#tC{background:#2f7fe0;color:#fff}
+#tMed{position:fixed;left:50%;bottom:130px;width:240px;margin-left:-120px;height:22px;border-radius:11px;background:rgba(0,0,0,.45);overflow:hidden;display:none;pointer-events:none}
+#tMed i{position:absolute;left:49%;width:22%;top:0;bottom:0;background:#7bd66a}#tMed b{position:absolute;top:0;bottom:0;width:6px;margin-left:-3px;background:#fff;left:0}
+#gira{position:fixed;left:50%;top:64px;-webkit-transform:translateX(-50%);transform:translateX(-50%);background:rgba(13,28,48,.8);border-radius:12px;padding:6px 12px;font-size:13px;display:none;pointer-events:none}
+body.solo #qr,body.solo #pasos{display:none}
+</style>
+<div id="tac"><div id="tPal"><div id="tPomo"></div></div><div id="tBot"><button id="tC">Globo</button><button id="tB">Revés</button><button id="tA">Golpe</button></div></div>
+<div id="tMed"><i></i><b id="tAguja"></b></div>
+<div id="gira">Gira el móvil para ver mejor la pista</div>
 <div id="fin"><h1 id="finT"></h1><p id="finS"></p><button class="pri" id="btOtra">Volver a la sala</button></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/paho-mqtt/1.0.1/mqttws31.min.js"></script>
-<script src="comun.js?v=15"></script>
+<script src="comun.js?v=17"></script>
 <script>
 (function(){
 'use strict';
@@ -462,7 +479,7 @@ function pintarSala(){
 }
 $('segJ').onclick=e=>{const j=e.target.dataset.j;if(j){S.juegos=+j;difundir();}};
 $('segM').onclick=e=>{const b=e.target.closest?e.target.closest('[data-m]'):e.target;const m=b&&b.dataset.m;if(m){S.modo=m;difundir();}};
-$('btEmpezar').onclick=()=>{audio();empezar();};
+$('btEmpezar').onclick=()=>{audio(); if(SOLO){ try{ const el=document.documentElement; (el.requestFullscreen||el.webkitRequestFullscreen||function(){}).call(el); if(screen.orientation&&screen.orientation.lock) screen.orientation.lock('landscape').catch(()=>{}); }catch(e){} } empezar();};
 $('btOtra').onclick=aSala;
 $('btLocal').onclick=()=>{
   audio(); if(jug.length>=4) return;
@@ -1040,7 +1057,7 @@ function caja3(sc,w,h,d,c,x,y,z){ const m=new THREE.Mesh(new THREE.BoxGeometry(w
     ren.setScissorTest(false); ren.setViewport(0,0,Wd,Hd);
     if(!hud) return;
     if(vistas.length!==n){ hud.innerHTML=''; vistas=ps.map((p,i)=>{ const v=cajasV[i], d=document.createElement('div'); d.style.cssText='position:absolute;left:'+v[0]+'px;top:'+v[1]+'px;width:'+v[2]+'px;height:'+v[3]+'px;box-sizing:border-box;border:2px solid #10233b;font-family:var(--tit);color:#fff';
-        d.innerHTML='<div style="position:absolute;left:14px;bottom:8px;font-size:'+(n>2?44:64)+'px;line-height:1;text-shadow:-3px -3px 0 #10233b,3px -3px 0 #10233b,-3px 3px 0 #10233b,3px 3px 0 #10233b,0 6px 0 #10233b"></div><div style="position:absolute;right:12px;top:10px;background:#fffaf0;color:#10233b;border:3px solid #10233b;border-radius:14px;padding:2px 12px;font-size:20px"></div><div style="position:absolute;left:12px;top:10px;background:#fffaf0;color:#10233b;border:3px solid #10233b;border-radius:14px;padding:2px 12px;font-size:20px"></div>'; hud.appendChild(d); return d; }); }
+        d.innerHTML='<div style="position:absolute;left:14px;'+(TACTIL&&yoLocal()?'top:44px;':'bottom:8px;')+'font-size:'+(n>2?44:64)+'px;line-height:1;text-shadow:-3px -3px 0 #10233b,3px -3px 0 #10233b,-3px 3px 0 #10233b,3px 3px 0 #10233b,0 6px 0 #10233b"></div><div style="position:absolute;right:12px;top:10px;background:#fffaf0;color:#10233b;border:3px solid #10233b;border-radius:14px;padding:2px 12px;font-size:20px"></div><div style="position:absolute;left:12px;top:10px;background:#fffaf0;color:#10233b;border:3px solid #10233b;border-radius:14px;padding:2px 12px;font-size:20px"></div>'; hud.appendChild(d); return d; }); }
     tHud-=1; if(tHud<=0){ tHud=6; ps.forEach((p,i)=>{ const d=vistas[i].children; d[0].textContent=(p.fin||p.pos)+'.º'; d[0].style.color=COL[p.eq]; d[1].textContent=p.fin?'¡Meta!':'Vuelta '+Math.min(VUELTAS,Math.floor(Math.max(0,p.prog))+1)+'/'+VUELTAS; d[2].textContent=(i===3&&hum.length===3?'Líder: ':'')+p.nombre+(p.obj?' · '+NOMOBJ[p.obj]:''); d[2].style.background=p.obj?COLOBJ[p.obj]:'#fffaf0'; d[2].style.color=p.obj&&p.obj!=='turbo'?'#fff':'#10233b'; }); }
   };
 })();
@@ -1299,7 +1316,7 @@ function paso(dt){
   if(pb){ diana.position.x=pb.x; diana.position.z=pb.z; const fuera=Math.abs(pb.x)>ancho()+0.1||Math.abs(pb.z)>HL+0.1||pb.z*lado(B.ult)>0; diana.material.color.set(fuera?'#ff5a5a':'#7bf06a'); diana.scale.setScalar(1+0.14*Math.sin(performance.now()/70)); }
   polvos.forEach(m=>{ if(m.userData.t<1){ m.userData.t+=dt*2.6; const u=Math.min(1,m.userData.t); m.scale.setScalar(0.35+u*1.1); m.material.opacity=0.55*(1-u); } });
   if(S.cart>0){ S.cart-=dt; if(S.cart<=0) $('cartel').classList.remove('on'); }
-  if(estadioNuevo){ cam.position.set((B.viva?B.p.x:0)*0.05,CAMY,CAMZ); cam.lookAt(cam.position.x*0.5,0,MIRAZ); }
+  if(estadioNuevo){ const baja=TACTIL&&yoLocal()&&innerHeight<520?3.2:0; cam.position.set((B.viva?B.p.x:0)*0.05,CAMY,CAMZ+baja*0.6); cam.lookAt(cam.position.x*0.5,0,MIRAZ+baja); }
   else { cam.position.set((B.viva?B.p.x:0)*0.06,8.6,25.5); cam.lookAt(cam.position.x*0.5,0.4,-2.2); }
 }
 let antes=0;
@@ -1314,13 +1331,39 @@ addEventListener('keydown',e=>{ if((e.code==='Space'||e.code==='ArrowUp'||e.code
 const tec={};
 function teclas(e,v){ if(e.code==='ShiftLeft'){ const q=jug.find(x=>x.pid==='local'); if(q){ q.bt=q.bt||{}; q.bt.b=v; } return; } const k={KeyW:'w',KeyS:'s',KeyA:'a',KeyD:'d'}[e.code]; if(!k) return; tec[k]=v; const j=jug.find(x=>x.pid==='local'); if(j){ j.jx=(tec.d?1:0)-(tec.a?1:0); j.jy=(tec.w?1:0)-(tec.s?1:0); j.jT=1e15; } }
 addEventListener('keydown',e=>teclas(e,true)); addEventListener('keyup',e=>teclas(e,false));
-cv.addEventListener('pointerdown',()=>{ audio(); golpeDe('local',0.65,0,'n',true); });
+// ---------- Jugar en esta misma pantalla: palanca y botones táctiles sobre el juego ----------
+const SOLO=T.Q.get('solo')==='1', TACTIL=SOLO||('ontouchstart' in window);
+const yoLocal=()=>jug.find(x=>x.pid==='local');
+cv.addEventListener('pointerdown',()=>{ audio(); if(!TACTIL||!yoLocal()) golpeDe('local',0.65,0,'n',true); });
+(function(){
+  const pal=$('tPal'), pomo=$('tPomo'); let jid=null, carga=null, ult=0;
+  const pon=(x,y)=>{ pomo.style.transform='translate('+(x*40)+'px,'+(-y*40)+'px)'; const j=yoLocal(); if(j){ j.jx=x; j.jy=y; j.jT=1e15; } };
+  const lee=e=>{ const r=pal.getBoundingClientRect(); let x=(e.clientX-r.left-r.width/2)/(r.width/2), y=-(e.clientY-r.top-r.height/2)/(r.height/2); const d=Math.hypot(x,y); if(d>1){x/=d;y/=d;} if(d<0.18){x=0;y=0;} pon(x,y); };
+  pal.addEventListener('pointerdown',e=>{ e.preventDefault(); audio(); jid=e.pointerId; try{pal.setPointerCapture(jid);}catch(_){ } lee(e); });
+  pal.addEventListener('pointermove',e=>{ if(e.pointerId===jid) lee(e); });
+  const suelta=e=>{ if(e.pointerId===jid){ jid=null; pon(0,0); } }; pal.addEventListener('pointerup',suelta); pal.addEventListener('pointercancel',suelta);
+  const pot=()=>{ const u=((performance.now()-carga)/1100)%2; return 0.15+0.85*(u<1?u:2-u); };
+  const pinta=()=>{ if(carga==null) return; $('tAguja').style.left=((pot()-0.15)/0.85*100)+'%'; requestAnimationFrame(pinta); };
+  [['tA','n','a'],['tB','c','b'],['tC','g','c']].forEach(q=>{ const b=$(q[0]);
+    b.addEventListener('pointerdown',e=>{ e.preventDefault(); audio(); const j=yoLocal(), d=mandoDe(S.modo)||{}; if(j){ j.bt=j.bt||{}; j.bt[q[2]]=true; }
+      if(d.med){ if(q[0]==='tA'&&carga==null){ carga=performance.now(); pinta(); } return; }
+      const n=performance.now(); if(n-ult>200){ ult=n; golpeDe('local',0.75,0,q[1]); } });
+    const fin=()=>{ const j=yoLocal(); if(j&&j.bt) j.bt[q[2]]=false; if(q[0]==='tA'&&carga!=null){ const p=pot(); carga=null; golpeDe('local',p,0,'n'); } };
+    b.addEventListener('pointerup',fin); b.addEventListener('pointercancel',fin); });
+})();
+function tactil(){   // se muestra durante el juego si alguien juega desde esta pantalla táctil
+  const ver=TACTIL&&!!yoLocal()&&S.fase!=='sala'&&S.fase!=='fin', d=mandoDe(S.modo)||{};
+  $('tac').style.display=ver?'flex':'none'; $('tMed').style.display=ver&&d.med?'block':'none'; $('gira').style.display=ver&&innerHeight>innerWidth?'block':'none';
+  $('tPal').style.visibility=d.pal?'visible':'hidden'; [['tA','a'],['tB','b'],['tC','c']].forEach(q=>{ $(q[0]).style.display=d[q[1]]?'':'none'; if(d[q[1]]) $(q[0]).textContent=d[q[1]]; });
+}
+setInterval(tactil,400);
 addEventListener('pointerdown',audio,{once:true});
 
 // Para pruebas automáticas
 window.__tenis={S,B,chars,get JG(){return JG;},JUEGOS,get SU(){return SU;},pasoSumo,cam,set camara(v){CAMY=v[0];CAMZ=v[1];MIRAZ=v[2];},get BK(){return BK;},pasoBasket,get jug(){return jug;},golpeDe,empezar,paso};
 
 medir(); abrirSala(); pintarSala(); requestAnimationFrame(cuadro);
+if(SOLO){ document.body.className+=' solo'; setTimeout(()=>{ if(!yoLocal()) $('btLocal').click(); },300); }
 })();
 </script>
 </body>
