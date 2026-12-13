@@ -132,7 +132,7 @@ input{font:inherit;color:inherit;background:var(--panel);border:2px solid var(--
 </section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/paho-mqtt/1.0.1/mqttws31.min.js"></script>
-<script src="comun.js?v=12"></script>
+<script src="comun.js?v=13"></script>
 <script>
 (function(){
 'use strict';
@@ -323,10 +323,11 @@ const potCarga=()=>{ const u=((performance.now()-carga)/1100)%2; return 0.15+0.8
 function pintaCarga(){ if(carga==null) return; $('medAguja').style.left=((potCarga()-0.15)/0.85*100)+'%'; requestAnimationFrame(pintaCarga); }
 function boton(id,k){
   const b=$(id);
-  b.addEventListener('pointerdown',e=>{ e.preventDefault();
+  const sost=d=>{ if(conectado) red.send({t:'b',k:id==='bA'?'a':id==='bB'?'b':'c',d:d}); };
+  b.addEventListener('pointerdown',e=>{ e.preventDefault(); sost(1);
     if(esBasket()){ if(id==='bA'&&carga==null){ carga=performance.now(); pintaCarga(); } return; }
     const n=performance.now(); if(n-ultimo>250){ ultimo=n; enviar(0.75,k); vibra(12); } });
-  const fin=()=>{ if(id==='bA'&&carga!=null){ const p=potCarga(); carga=null; ultimo=performance.now(); enviar(p,'n'); vibra(12); } };
+  const fin=()=>{ sost(0); if(id==='bA'&&carga!=null){ const p=potCarga(); carga=null; ultimo=performance.now(); enviar(p,'n'); vibra(12); } };
   b.addEventListener('pointerup',fin); b.addEventListener('pointercancel',fin);
 }
 boton('bA','n'); boton('bB','c'); boton('bC','g');
