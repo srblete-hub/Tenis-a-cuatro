@@ -84,7 +84,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <div class="marco">
     <div class="entra">
       <h1>Tenis <span>a Cuatro</span></h1>
-      <p id="pasos">1. Escanea el código con la cámara del móvil.<br>2. Crea tu personaje.<br>3. Elige equipo y agarra el móvil como una raqueta.</p>
+      <p id="pasos">1. Escanea el código con la cámara del móvil.<br>2. Crea tu personaje.<br>3. Elige equipo: tu móvil es el mando, con palanca y botones.</p>
       <div id="qr"></div>
       <div><small style="color:var(--suave)">Código de la sala</small><div id="cod">····</div></div>
       <div id="estado">Preparando la sala…</div>
@@ -108,7 +108,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
         <button class="pri" id="btEmpezar">Empezar partido</button>
         <button id="btLocal">Jugar desde esta pantalla</button>
       </div>
-      <small style="color:var(--suave)">Los huecos vacíos los juega la máquina. Quien va solo en su equipo lleva a sus dos personajes. Desde esta pantalla se golpea con la barra espaciadora o tocando; flecha arriba hace un globo y flecha abajo un cortado.</small>
+      <small style="color:var(--suave)">Los huecos vacíos los juega la máquina. Quien va solo en su equipo lleva a sus dos personajes. Desde esta pantalla se golpea con la barra espaciadora o tocando; flecha arriba hace un globo y flecha abajo un cortado; W A S D mueven al personaje.</small>
     </div>
   </div>
 </div>
@@ -118,7 +118,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/paho-mqtt/1.0.1/mqttws31.min.js"></script>
-<script src="comun.js?v=7"></script>
+<script src="comun.js?v=8"></script>
 <script>
 (function(){
 'use strict';
@@ -350,7 +350,7 @@ function abrirSala(){
       if(T.LOCAL)u.searchParams.set('local','1'); if(T.Q.get('mq'))u.searchParams.set('mq',T.Q.get('mq'));
       if(redOk&&$('cod').textContent===codigo) return;
       $('cod').textContent=codigo; $('qr').innerHTML=''; $('qr').style.display='';
-      $('pasos').innerHTML='1. Escanea el código con la cámara del móvil.<br>2. Crea tu personaje.<br>3. Elige equipo y agarra el móvil como una raqueta.';
+      $('pasos').innerHTML='1. Escanea el código con la cámara del móvil.<br>2. Crea tu personaje.<br>3. Elige equipo: tu móvil es el mando, con palanca y botones.';
       try{new QRCode($('qr'),{text:u.href,width:200,height:200,correctLevel:QRCode.CorrectLevel.M});}catch(e){$('qr').textContent=u.href;}
       $('estado').textContent='Sala abierta. Esperando mandos…'; $('sala2').textContent='Sala '+codigo;
     }else{
@@ -376,6 +376,7 @@ function conexion(k){
       difundir(); if(S.fase!=='sala') avisos();
     }
     if(!yo) return;
+    if(m.t==='j'){ yo.jx=Math.max(-1,Math.min(1,+m.x||0)); yo.jy=Math.max(-1,Math.min(1,+m.y||0)); yo.jT=performance.now(); return; }
     if(m.t==='g'){ golpeDe(yo.pid,Math.max(0.1,Math.min(1,+m.p||0.5)),LAT,m.k==='g'||m.k==='c'?m.k:'n',!!m.tap); return; }
     if(S.fase==='sala'){
       if(m.t==='equipo'&&(m.eq===0||m.eq===1)&&m.eq!==yo.eq){
@@ -461,7 +462,7 @@ function prepararSaque(){
   chars.filter(c=>c.eq!==sv.eq).forEach(c=>c.rol===0?pon(c,-sx*1.35,-s*(HL+0.6)):pon(c,sx*1.1,-s*3.2));
   B.caja=-Math.sign(sx); B.viva=true; B.ult=-1; B.botes=0; B.saque=false; B.potente=false; B.v.set(0,0,0); B.hist.length=0;
   S.fase='saque'; S.tSaq=0; camino=[];
-  cartel(S.segundo?'Segundo saque':'Saca '+sv.nombre, humano(sv)?'Un golpe lanza la bola al aire. El siguiente la golpea: cuanto más arriba, más fuerte.':'' ,2.2);
+  cartel(S.segundo?'Segundo saque':'Saca '+sv.nombre, humano(sv)?'Golpe lanza la bola al aire y otro Golpe la golpea: cuanto más arriba, más fuerte.':'' ,2.2);
   avisos();
 }
 function avisos(){
@@ -470,7 +471,7 @@ function avisos(){
   const sv=chars[S.sacador];
   jug.forEach(j=>{ if(!j.k||!j.on) return;
     const saca=sv&&sv.pid===j.pid&&(S.fase==='saque'||S.fase==='lanz');
-    j.k.send(saca?{t:'aviso',txt:'¡Tu saque!',sub:'Un golpe lanza la bola. El siguiente la golpea.',vib:90}:{t:'aviso',txt:'¡Golpea!',sub:'Mueve el móvil como una raqueta.'}); });
+    j.k.send(saca?{t:'aviso',txt:'¡Tu saque!',sub:'Pulsa Golpe para lanzar la bola y otra vez para golpearla.',vib:90}:{t:'aviso',txt:'¡A jugar!',sub:'Palanca para moverte. Pulsa Golpe cuando llegue la bola.'}); });
 }
 function lanzar(){ const sv=chars[S.sacador]; S.fase='lanz'; S.tLanz=0; B.p.set(sv.x,1.5,sv.z-sv.s*0.35); B.v.set(0,5.4,0); sv.cpu.t=0.55+(Math.random()<0.5?-1:1)*(0.05+Math.random()*0.13); }
 function sacar(sv,pot,lat){
@@ -532,12 +533,16 @@ function intentar(c,pot,lat,tipo){
   let tx=(0.55*lado+0.45*lado*lado*lado)*7.0+c.x*0.12, tz, vel;
   if(c.rol===1||Math.abs(c.z)<6){ tz=-c.s*(5.5+4*pot); vel=14+8*pot; } else { tz=-c.s*(6.6+4.1*pot); vel=11.5+8.5*pot; }
   B.corte=tipo==='c';
-  if(tipo==='g') disparar(tx*0.8,-c.s*(9.3+1.4*pot),0,true,2.1+0.3*pot);          // globo: alto y al fondo
+  const fuego=tipo==='n'&&Math.abs(tau)<0.12&&a.py<=1.9, remate=tipo!=='g'&&a.py>1.9;
+  if(remate){ tipo='r'; B.corte=false; disparar(tx*0.85,-c.s*(6.5+2.5*pot),25,true); }
+  else if(fuego){ disparar(tx,tz,vel*1.35,true); }
+  else if(tipo==='g') disparar(tx*0.8,-c.s*(9.3+1.4*pot),0,true,2.1+0.3*pot);          // globo: alto y al fondo
   else if(tipo==='c') disparar(tx,-c.s*(4.8+2.6*pot),13+4*pot,true);               // cortado: corto, lento y bota poco
   else disparar(tx,tz,vel,true);
-  B.ult=c.eq; B.botes=0; B.saque=false; B.potente=false;
-  son.golpe(pot); apuntarCPU(1-c.eq);
-  const j=humano(c); if(j&&j.k) j.k.send({t:'golpe',txt:(tipo==='g'?'Globo · ':tipo==='c'?'Cortado · ':'')+(tau<-0.5?'¡Pronto!':tau>0.5?'¡Tarde!':'¡Bien!'),pot});
+  B.ult=c.eq; B.botes=0; B.saque=false; B.potente=fuego||remate;
+  if(fuego) cartel('¡Bola de fuego!','',0.7); else if(remate) cartel('¡Remate!','',0.7);
+  son.golpe(fuego||remate?1:pot); apuntarCPU(1-c.eq);
+  const j=humano(c); if(j&&j.k) j.k.send({t:'golpe',txt:remate?'¡Remate!':fuego?'¡Perfecto!':(tipo==='g'?'Globo · ':tipo==='c'?'Cortado · ':'')+(tau<-0.5?'¡Pronto!':tau>0.5?'¡Tarde!':'¡Bien!'),pot:fuego||remate?1:pot});
   return true;
 }
 
@@ -635,13 +640,13 @@ function turnoBasket(){
   const tr=BK.tir[BK.turno]; S.fase='b_turno'; BK.t=0; BK.vuelo=false; BK.hecho=false; BK.oro=BK.ronda>=BK.RONDAS-1;
   balonMat.color.set(BK.oro?'#f2c230':'#e8792b');
   let k=0; BK.tir.forEach(p=>{ if(p===tr){p.g.position.set(0,0,4.6);} else {p.g.position.set(-2.4-k*0.9,0,5.4+k*0.5);k++;} p.br.rotation.set(-0.9,-0.3,0); });
-  cartel('Tira '+tr.nombre,BK.oro?'Balón de oro: vale 2 puntos':(humanoB(tr)?'Mueve el móvil de abajo arriba, como lanzando':''),1.8);
+  cartel('Tira '+tr.nombre,BK.oro?'Balón de oro: vale 2 puntos':(humanoB(tr)?'Mantén Tirar y suelta en la zona verde':''),1.8);
   marcadorBasket(); avisosBasket();
 }
 function avisosBasket(){
   const tr=BK.tir[BK.turno];
   jug.forEach(j=>{ if(!j.k||!j.on) return;
-    j.k.send(tr&&tr.pid===j.pid&&S.fase==='b_turno'?{t:'aviso',txt:'¡Tu tiro!',sub:'Mueve el móvil de abajo arriba, como lanzando. Ni muy flojo ni muy fuerte.',vib:90}:{t:'aviso',txt:'Espera',sub:tr?'Tira '+tr.nombre:''}); });
+    j.k.send(tr&&tr.pid===j.pid&&S.fase==='b_turno'?{t:'aviso',txt:'¡Tu tiro!',sub:'Mantén pulsado Tirar y suelta cuando la aguja esté en la zona verde.',vib:90}:{t:'aviso',txt:'Espera',sub:tr?'Tira '+tr.nombre:''}); });
 }
 function tirar(pot){
   const tr=BK.tir[BK.turno], e=pot-0.6+(Math.random()-0.5)*0.05, a=Math.abs(e), dx=(Math.random()-0.5)*0.08, r=Math.random();
@@ -760,9 +765,14 @@ function paso(dt){
   }
   objetivos();
   // personajes
+  const ahora=performance.now();
   chars.forEach(c=>{
     c.cd-=dt; const dx=c.tx-c.x, dz=c.tz-c.z, d=Math.hypot(dx,dz), vel=(c.rol===1?5.4:6.6);
-    if(d>0.03){ const m=Math.min(d,vel*dt); c.x+=dx/d*m; c.z+=dz/d*m; c.paso+=dt*13; } else c.paso=0;
+    // Con la palanca el jugador mueve a su personaje; al soltarla, pasado un segundo, vuelve la ayuda automática.
+    const j=humano(c), conPal=j&&S.fase==='peloteo'&&ahora-(j.jT||0)<1500&&Math.abs(j.jx||0)+Math.abs(j.jy||0)>0.2&&(c.rol===0||chars[c.i^1].pid!==c.pid);
+    if(conPal){ c.x=Math.max(-9.5,Math.min(9.5,c.x+j.jx*7*dt)); c.z=c.s*Math.max(0.9,Math.min(17,(c.z-j.jy*7*dt)*c.s)); c.manT=1; c.paso+=dt*13; }
+    else if(c.manT>0&&S.fase==='peloteo'){ c.manT-=dt; c.paso=0; }
+    else if(d>0.03){ const m=Math.min(d,vel*dt); c.x+=dx/d*m; c.z+=dz/d*m; c.paso+=dt*13; } else c.paso=0;
     c.g.position.set(c.x,Math.abs(Math.sin(c.paso))*0.05,c.z);
     c.piernas[0].rotation.x=Math.sin(c.paso)*0.7; c.piernas[1].rotation.x=-Math.sin(c.paso)*0.7;
     c.som.position.set(c.x,0.012,c.z); c.som.scale.setScalar(0.5);
@@ -788,6 +798,9 @@ function cuadro(t){ const dt=Math.min(0.033,(t-antes)/1000||0.016); antes=t; if(
 // Golpe desde la propia pantalla (teclado o toque)
 addEventListener('keydown',e=>{ if((e.code==='Space'||e.code==='ArrowUp'||e.code==='ArrowDown')&&!e.repeat){ e.preventDefault(); audio(); golpeDe('local',0.65,0,e.code==='ArrowUp'?'g':e.code==='ArrowDown'?'c':'n',true); }
   else if(e.code==='Enter'){ audio(); if(S.fase==='sala') empezar(); else if(S.fase==='fin') aSala(); } });
+const tec={};
+function teclas(e,v){ const k={KeyW:'w',KeyS:'s',KeyA:'a',KeyD:'d'}[e.code]; if(!k) return; tec[k]=v; const j=jug.find(x=>x.pid==='local'); if(j){ j.jx=(tec.d?1:0)-(tec.a?1:0); j.jy=(tec.w?1:0)-(tec.s?1:0); j.jT=1e15; } }
+addEventListener('keydown',e=>teclas(e,true)); addEventListener('keyup',e=>teclas(e,false));
 cv.addEventListener('pointerdown',()=>{ audio(); golpeDe('local',0.65,0,'n',true); });
 addEventListener('pointerdown',audio,{once:true});
 

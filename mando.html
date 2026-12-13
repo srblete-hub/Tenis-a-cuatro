@@ -42,12 +42,25 @@ input{font:inherit;color:inherit;background:var(--panel);border:2px solid var(--
 .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .seg button.on{background:#fff;color:#10233b;font-weight:700}
 #estado{font-size:13px;color:var(--suave);text-align:center;min-height:18px}
-#juego{padding:0;max-width:none}
-#golpe{flex:1;border-radius:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:var(--mio,#19b3a6);color:#fff;transition:filter .12s}
-#golpe.flash{filter:brightness(1.6)}
-#golpe .gr{font-family:var(--tit);font-size:52px;line-height:1}
-#golpe .ch{font-size:16px;opacity:.9;max-width:260px;text-align:center}
-#barra{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;padding:10px 14px;font-size:14px;background:#0006}
+#pJuego{padding:0;max-width:none;height:100%;gap:0}
+#golpe{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:var(--mio,#19b3a6);color:#fff;transition:filter .12s;padding:60px 14px 10px;text-align:center}
+#golpe.flash{filter:brightness(1.5)}
+#golpe .gr{font-family:var(--tit);font-size:40px;line-height:1}
+#golpe .ch{font-size:15px;opacity:.92;max-width:320px}
+#barra{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;padding:10px 14px;font-size:14px;background:#0006;z-index:2}
+#mandos{display:flex;justify-content:space-between;align-items:center;padding:14px 18px 26px;background:#0c1b30;touch-action:none}
+#palanca{width:156px;height:156px;border-radius:50%;background:var(--panel);border:3px solid var(--linea);position:relative;touch-action:none;flex:none}
+#pomo{position:absolute;left:50%;top:50%;width:66px;height:66px;margin:-33px 0 0 -33px;border-radius:50%;background:#f3f7fc;box-shadow:0 4px 0 #9fb6d3;pointer-events:none}
+#botones{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;gap:8px;align-items:center;justify-items:center}
+.bt{width:84px;height:84px;border-radius:50%;padding:0;font-family:var(--tit);font-size:16px;touch-action:none}
+.bt:active{filter:brightness(1.25);transform:scale(.96)}
+#bA{background:var(--ok);color:#0d2a12;width:118px;height:118px;font-size:24px;grid-column:2;grid-row:1 / span 2}
+#bC{background:#2f7fe0;color:#fff;grid-column:1;grid-row:1}
+#bB{background:var(--sol);color:#3a2500;grid-column:1;grid-row:2}
+#medidor{display:none;position:relative;width:82%;max-width:340px;height:26px;border-radius:13px;background:#0006;overflow:hidden;margin-top:6px}
+#medZona{position:absolute;left:49%;width:22%;top:0;bottom:0;background:#7bd66a}
+#medAguja{position:absolute;top:0;bottom:0;width:6px;margin-left:-3px;background:#fff;left:0}
+@media (orientation:landscape) and (max-height:480px){#golpe{padding-top:44px}#golpe .gr{font-size:28px}#golpe .ch{display:none}#mandos{padding:6px 36px 12px}#palanca{width:136px;height:136px}.bt{width:70px;height:70px}#bA{width:104px;height:104px}}
 </style>
 </head>
 <body>
@@ -102,13 +115,22 @@ input{font:inherit;color:inherit;background:var(--panel);border:2px solid var(--
 <!-- 5. Raqueta -->
 <section class="pant" id="pJuego">
   <div id="barra"><span id="quien"></span><span id="marc"></span></div>
-  <button id="btSensor" style="display:none;position:fixed;left:12px;right:12px;bottom:14px;background:#fff;color:#10233b;font-weight:700;z-index:3">Este móvil no envía movimiento. Toca aquí para activarlo</button>
-  <div id="sens" style="position:fixed;left:0;right:0;top:44px;text-align:center;font-size:12px;color:#ffffffcc;pointer-events:none"></div>
-  <button id="golpe"><span class="gr" id="gTxt">¡Golpea!</span><span class="ch" id="gSub">De lado: golpe normal. De abajo arriba: globo. De arriba abajo: cortado. También puedes tocar la pantalla.</span></button>
+  <button id="btSensor" style="display:none;position:fixed;left:12px;right:12px;top:70px;background:#fff;color:#10233b;font-weight:700;z-index:3;font-size:13px">Este móvil no envía movimiento: usa la palanca y los botones. Toca aquí si quieres activar el movimiento.</button>
+  <div id="sens" style="position:fixed;left:0;right:0;top:44px;text-align:center;font-size:11px;color:#ffffffaa;pointer-events:none"></div>
+  <div id="golpe"><span class="gr" id="gTxt">¡A jugar!</span><span class="ch" id="gSub">Palanca para moverte. Botones para golpear.</span>
+    <div id="medidor"><i id="medZona"></i><b id="medAguja"></b></div></div>
+  <div id="mandos">
+    <div id="palanca" aria-label="Palanca para moverse"><div id="pomo"></div></div>
+    <div id="botones">
+      <button class="bt" id="bC">Globo</button>
+      <button class="bt" id="bA">Golpe</button>
+      <button class="bt" id="bB">Cortado</button>
+    </div>
+  </div>
 </section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/paho-mqtt/1.0.1/mqttws31.min.js"></script>
-<script src="comun.js?v=7"></script>
+<script src="comun.js?v=8"></script>
 <script>
 (function(){
 'use strict';
@@ -171,7 +193,7 @@ $('btEntrar').onclick=async()=>{
       sensores=(await DeviceMotionEvent.requestPermission())==='granted';
     }
   }catch(e){sensores=false;}
-  if(!sensores) $('gSub').textContent='Sin permiso de movimiento: toca la pantalla para golpear. Para activarlo, recarga la página y acepta el permiso.';
+  
   escuchar(); despierto();
   $('estado').textContent='Conectando con la tele…';
   if(red) return;
@@ -184,7 +206,7 @@ $('btEntrar').onclick=async()=>{
 };
 
 function recibir(m){
-  if(m.t==='sala'){ sala=m; pintarSala(); if(m.fase==='sala'){ if(!$('pEditor').classList.contains('on')) ver('pSala'); } else ver('pJuego'); }
+  if(m.t==='sala'){ sala=m; pintarSala(); aplicarModo(); if(m.fase==='sala'){ if(!$('pEditor').classList.contains('on')) ver('pSala'); } else ver('pJuego'); }
   else if(m.t==='golpe'){ vibra(m.pot>0.7?60:35); $('gTxt').textContent=m.txt; flash(); }
   else if(m.t==='aviso'){ $('gTxt').textContent=m.txt; if(m.sub!=null)$('gSub').textContent=m.sub; if(m.vib)vibra(m.vib); }
   else if(m.t==='marc'){ $('marc').textContent=m.txt; }
@@ -280,7 +302,32 @@ function escuchar(){
     g.addEventListener('error',()=>{}); g.start(); } }catch(e){}
 }
 function enviar(p,k,tap){ if(!conectado) return; const m={t:'g',p:+p.toFixed(2),k:k||'n'}; if(tap)m.tap=1; red.send(m); flash(); }
-$('golpe').addEventListener('pointerdown',e=>{e.preventDefault();const n=performance.now();if(n-ultimo>300){ultimo=n;enviar(0.6,'n',true);}});
+// ----- Mando táctil: palanca para moverse y botones para golpear -----
+const esBasket=()=>!!(sala&&sala.modo==='basket');
+const pal=$('palanca'), pomo=$('pomo'); let jid=null, jx=0, jy=0, jEnv=0, jxE=0, jyE=0;
+function ponJ(x,y,ya){ jx=x; jy=y; pomo.style.transform='translate('+(x*45)+'px,'+(-y*45)+'px)'; const n=performance.now();
+  if(conectado&&(ya||(n-jEnv>70&&(Math.abs(x-jxE)>0.08||Math.abs(y-jyE)>0.08)))){ jEnv=n; jxE=x; jyE=y; red.send({t:'j',x:+x.toFixed(2),y:+y.toFixed(2)}); } }
+function leeJ(e){ const r=pal.getBoundingClientRect(); let x=(e.clientX-r.left-r.width/2)/(r.width/2), y=-(e.clientY-r.top-r.height/2)/(r.height/2);
+  const d=Math.hypot(x,y); if(d>1){x/=d;y/=d;} if(d<0.18){x=0;y=0;} ponJ(x,y,false); }
+pal.addEventListener('pointerdown',e=>{ e.preventDefault(); jid=e.pointerId; try{pal.setPointerCapture(jid);}catch(_){ } leeJ(e); });
+pal.addEventListener('pointermove',e=>{ if(e.pointerId===jid) leeJ(e); });
+const sueltaJ=e=>{ if(e.pointerId===jid){ jid=null; ponJ(0,0,true); } };
+pal.addEventListener('pointerup',sueltaJ); pal.addEventListener('pointercancel',sueltaJ);
+setInterval(()=>{ if(jid!=null&&conectado) red.send({t:'j',x:+jx.toFixed(2),y:+jy.toFixed(2)}); },400);   // mientras se mantiene, se repite por si se pierde un mensaje
+// Tiros libres: mantener pulsado «Tirar» y soltar cuando la aguja esté en la zona verde.
+let carga=null;
+const potCarga=()=>{ const u=((performance.now()-carga)/1100)%2; return 0.15+0.85*(u<1?u:2-u); };
+function pintaCarga(){ if(carga==null) return; $('medAguja').style.left=((potCarga()-0.15)/0.85*100)+'%'; requestAnimationFrame(pintaCarga); }
+function boton(id,k){
+  const b=$(id);
+  b.addEventListener('pointerdown',e=>{ e.preventDefault();
+    if(esBasket()){ if(id==='bA'&&carga==null){ carga=performance.now(); pintaCarga(); } return; }
+    const n=performance.now(); if(n-ultimo>250){ ultimo=n; enviar(0.75,k); vibra(12); } });
+  const fin=()=>{ if(id==='bA'&&carga!=null){ const p=potCarga(); carga=null; ultimo=performance.now(); enviar(p,'n'); vibra(12); } };
+  b.addEventListener('pointerup',fin); b.addEventListener('pointercancel',fin);
+}
+boton('bA','n'); boton('bB','c'); boton('bC','g');
+function aplicarModo(){ const k=esBasket(); $('medidor').style.display=k?'block':'none'; $('bB').style.visibility=$('bC').style.visibility=k?'hidden':'visible'; $('palanca').style.visibility=k?'hidden':'visible'; $('bA').textContent=k?'Tirar':'Golpe'; }
 
 // Aviso si el móvil no manda datos de movimiento, y lectura en vivo para ajustar
 async function pedirSensor(){
@@ -293,8 +340,7 @@ async function pedirSensor(){
 $('btSensor').onclick=pedirSensor;
 setInterval(()=>{
   if(!$('pJuego').classList.contains('on')) return;
-  $('btSensor').style.display=nEv===0?'block':'none';
-  $('sens').textContent='v7 · '+(nEv?'sensor activo':'sin datos del sensor')+' · dm '+nDm+' do '+nDo+' gs '+nGs+' · giro '+Math.round(mGiro)+' · fuerza '+mAc.toFixed(0);
+  $('sens').textContent=nEv===0?'':'v8 · '+(nEv?'sensor activo':'sin datos del sensor')+' · dm '+nDm+' do '+nDo+' gs '+nGs+' · giro '+Math.round(mGiro)+' · fuerza '+mAc.toFixed(0);
   if(nEv===0&&navigator.brave) $('btSensor').textContent='Brave bloquea el sensor de movimiento. Abre este enlace en Chrome, o en Brave: Ajustes > Configuración de sitios > Sensores de movimiento > Permitir.';
   mGiro*=0.6; mAc*=0.6;
 },1000);
