@@ -39,7 +39,7 @@ input{font:inherit;color:inherit;background:var(--panel);border:2px solid var(--
 .eq.mio{border-color:#fff}
 .eq li{list-style:none}.eq ul{margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
 .eq small{color:#ffffffaa}
-.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#segM{grid-template-columns:1fr 1fr}
 .seg button.on{background:#fff;color:#10233b;font-weight:700}
 #estado{font-size:13px;color:var(--suave);text-align:center;min-height:18px}
 #pJuego{padding:0;max-width:none;height:100%;gap:0}
@@ -104,7 +104,7 @@ input{font:inherit;color:inherit;background:var(--panel);border:2px solid var(--
   <button class="sec" id="btCambio">Cambiar red / fondo con mi pareja</button>
   <div id="soloAnf" style="display:flex;flex-direction:column;gap:10px">
     <p>Juego</p>
-    <div class="seg" id="segM"><button data-m="tenis">Tenis 2 contra 2</button><button data-m="tenis1">Tenis 1 contra 1</button><button data-m="basket">Tiros libres</button></div>
+    <div class="seg" id="segM"><button data-m="tenis">Tenis 2 contra 2</button><button data-m="tenis1">Tenis 1 contra 1</button><button data-m="basket">Tiros libres</button><button data-m="sumo">Sumo</button></div>
     <p id="pDur">Duración del partido</p>
     <div class="seg" id="segJ"><button data-j="1">1 juego</button><button data-j="3">Mejor de 3</button><button data-j="5">Mejor de 5</button></div>
     <button class="pri" id="btEmpezar">Empezar partido</button>
@@ -132,7 +132,7 @@ input{font:inherit;color:inherit;background:var(--panel);border:2px solid var(--
 </section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/paho-mqtt/1.0.1/mqttws31.min.js"></script>
-<script src="comun.js?v=10"></script>
+<script src="comun.js?v=11"></script>
 <script>
 (function(){
 'use strict';
@@ -330,7 +330,7 @@ function boton(id,k){
 }
 boton('bA','n'); boton('bB','c'); boton('bC','g');
 $('emos').onclick=e=>{ const n=e.target.dataset.e; if(n!=null&&conectado) red.send({t:'e',n:+n}); };
-function aplicarModo(){ const k=esBasket(); $('medidor').style.display=k?'block':'none'; $('bB').style.visibility=$('bC').style.visibility=k?'hidden':'visible'; $('palanca').style.visibility=k?'hidden':'visible'; $('bA').textContent=k?'Tirar':'Golpe'; }
+function aplicarModo(){ const k=esBasket(), su=!!(sala&&sala.modo==='sumo'); $('medidor').style.display=k?'block':'none'; $('bB').style.visibility=$('bC').style.visibility=(k||su)?'hidden':'visible'; $('palanca').style.visibility=k?'hidden':'visible'; $('emos').style.display=(k||su)?'none':'flex'; $('bA').textContent=k?'Tirar':su?'Embestir':'Golpe'; }
 
 // Aviso si el móvil no manda datos de movimiento, y lectura en vivo para ajustar
 async function pedirSensor(){
